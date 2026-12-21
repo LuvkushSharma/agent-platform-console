@@ -1,0 +1,78 @@
+export type GraphNode = {
+  id: string
+  type: string
+  config: Record<string, unknown>
+}
+
+export type GraphEdge = {
+  id: string
+  source: string
+  target: string
+}
+
+export type Version = {
+  id: string
+  version_number: number
+  status: 'draft' | 'active' | 'shadow' | 'archived'
+  definition: { schema_version: 1; nodes: GraphNode[]; edges: GraphEdge[] }
+  editor_state: { positions?: Record<string, { x: number; y: number }> }
+}
+
+export type Workflow = {
+  id: string
+  name: string
+  description: string | null
+  updated_at: string
+  versions: Version[]
+}
+
+const baseUrl = import.meta.env.VITE_PLATFORM_API_URL || 'http://127.0.0.1:8001'
+
+async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init.headers,
+    },
+  })
+  if (!response.ok) {
+    let detail = `Request failed (${response.status})`
+    try {
+      const body = await response.json() as { detail?: string }
+      detail = body.detail || detail
+    } catch { /* The API may return a non-JSON proxy error. */ }
+    throw new Error(detail)
+  }
+  return response.json() as Promise<T>
+}
+
+export const api = {
+  list: (token: string) => call<Workflow[]>('/api/v1/workflows', token),
+  create: (token: string, name: string, nodes: GraphNode[], edges: GraphEdge[], positions: Record<string, { x: number; y: number }>) =>
+    call<Workflow>('/api/v1/workflows', token, {
+      method: 'POST',
+      body: JSON.stringify({
+        name,
+        description: 'Created in Agent Platform Console',
+        definition: { schema_version: 1, nodes, edges },
+        editor_state: { positions },
+      }),
+    }),
+  createVersion: (token: string, workflowId: string) =>
+    call<Version>(`/api/v1/workflows/${workflowId}/versions`, token, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  update: (token: string, workflowId: string, version: Version, nodes: GraphNode[], edges: GraphEdge[], positions: Record<string, { x: number; y: number }>) =>
+    call<Version>(`/api/v1/workflows/${workflowId}/versions/${version.version_number}`, token, {
+      method: 'PUT',
+      body: JSON.stringify({ definition: { schema_version: 1, nodes, edges }, editor_state: { positions } }),
+    }),
+  transition: (token: string, workflowId: string, versionNumber: number, target_status: 'active' | 'shadow' | 'archived') =>
+    call<Version>(`/api/v1/workflows/${workflowId}/versions/${versionNumber}/transitions`, token, {
+      method: 'POST',
+      body: JSON.stringify({ target_status }),
+    }),
+}
