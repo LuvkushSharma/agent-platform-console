@@ -8,6 +8,8 @@ export type GraphEdge = {
   id: string
   source: string
   target: string
+  source_handle?: string | null
+  target_handle?: string | null
 }
 
 export type Version = {
@@ -28,7 +30,7 @@ export type Workflow = {
 
 const baseUrl = import.meta.env.VITE_PLATFORM_API_URL || 'http://127.0.0.1:8001'
 
-async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: {

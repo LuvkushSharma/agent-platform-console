@@ -1,183 +1,88 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  addEdge, Background, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState,
-  type Connection, type Edge, type Node,
-} from '@xyflow/react'
-import {
-  Activity, ArrowDown, ArrowRight, Bot, Check, ChevronDown, CircleHelp,
-  Clock3, Cloud, Command, Database, GitBranch, Layers3, LockKeyhole,
-  Menu, Plus, Radio, RefreshCw, Save, Search, Settings2, ShieldCheck,
-  Sparkles, Workflow as WorkflowIcon, X,
-} from 'lucide-react'
-import { api, type GraphEdge, type GraphNode, type Workflow } from './api'
+import { useState } from 'react'
+import { Conditions, type Rule } from './Conditions'
+import { ReactFlow, Background, Controls, Handle, Position, addEdge, useNodesState, useEdgesState, type Node, type Edge, type NodeProps } from '@xyflow/react'
+import { Sparkles, Workflow as FlowIcon, Bot, Database, Layers, Activity, Plug, Settings, Plus, Play, Save, Pause, Send, X, Code, GitBranch, ArrowRight, RefreshCw } from 'lucide-react'
+import { api, call, type Workflow, type GraphNode, type GraphEdge } from './api'
 
-const initialNodes: Node[] = [
-  { id: 'trigger-1', type: 'input', position: { x: 80, y: 160 }, data: { label: 'When I start it' } },
-  { id: 'action-1', position: { x: 360, y: 160 }, data: { label: 'Run an action' } },
-  { id: 'end-1', type: 'output', position: { x: 640, y: 160 }, data: { label: 'Finish' } },
+type Item = { id: string; name: string; config: Record<string, unknown> }
+type Plan = { workflow: { name: string; definition: { nodes: GraphNode[]; edges: GraphEdge[] } }; missing_actions: string[]; explanation: string }
+const tabs = [{ name: 'Workflows', icon: FlowIcon }, { name: 'Agents', icon: Bot }, { name: 'Knowledge', icon: Database }, { name: 'Memory', icon: Layers }, { name: 'Runs', icon: Activity }, { name: 'Integrations', icon: Plug }, { name: 'Settings', icon: Settings }]
+const initial: Node[] = [
+  { id: 'start', type: 'step', position: { x: 70, y: 150 }, data: { kind: 'manual_trigger', label: 'Manual trigger', config: {} } },
+  { id: 'set', type: 'step', position: { x: 390, y: 150 }, data: { kind: 'transform', label: 'Set fields', config: { set: { message: 'Hello from Northstar' } } } },
+  { id: 'end', type: 'step', position: { x: 710, y: 150 }, data: { kind: 'end', label: 'Finish', config: {} } },
 ]
-const initialEdges: Edge[] = [
-  { id: 'edge-1', source: 'trigger-1', target: 'action-1', animated: true },
-  { id: 'edge-2', source: 'action-1', target: 'end-1' },
-]
-
-function fromWorkflow(workflow: Workflow): { nodes: Node[]; edges: Edge[] } {
-  const version = [...workflow.versions].sort((a, b) => b.version_number - a.version_number)[0]
-  if (!version) return { nodes: initialNodes, edges: initialEdges }
-  const positions = version.editor_state?.positions || {}
-  return {
-    nodes: version.definition.nodes.map((node, index) => ({
-      id: node.id,
-      type: node.type === 'manual_trigger' ? 'input' : node.type === 'end' ? 'output' : 'default',
-      position: positions[node.id] || { x: 80 + index * 260, y: 150 },
-      data: { label: String(node.config.label || node.type.replaceAll('_', ' ')), actionType: node.type },
-    })),
-    edges: version.definition.edges.map((edge) => ({ ...edge, animated: edge.source.includes('trigger') })),
-  }
+const initialEdges = [{ id: 'a', source: 'start', target: 'set' }, { id: 'b', source: 'set', target: 'end' }]
+function Step({ data, selected }: NodeProps) {
+  const kind = String(data.kind)
+  return <div className={`flow-step ${selected ? 'selected' : ''}`}><div className={`step-symbol ${kind}`}>{kind === 'condition' ? <GitBranch /> : kind === 'custom_code' ? <Code /> : kind === 'llm' ? <Sparkles /> : <FlowIcon />}</div><div><small>{kind.replaceAll('_', ' ')}</small><strong>{String(data.label)}</strong></div>{kind !== 'manual_trigger' && <Handle type="target" position={Position.Left} />}{kind !== 'end' && (kind === 'condition' ? <><Handle type="source" position={Position.Right} id="true" style={{ top: '30%' }} /><Handle type="source" position={Position.Right} id="false" style={{ top: '75%' }} /><span className="branch-label">Yes / No</span></> : <Handle type="source" position={Position.Right} />)}</div>
 }
-
-function toDefinition(nodes: Node[], edges: Edge[]): { nodes: GraphNode[]; edges: GraphEdge[]; positions: Record<string, { x: number; y: number }> } {
-  return {
-    nodes: nodes.map((node) => ({
-      id: node.id,
-      type: String(node.data.actionType || (node.type === 'input' ? 'manual_trigger' : node.type === 'output' ? 'end' : 'action')),
-      config: { label: String(node.data.label || 'Action') },
-    })),
-    edges: edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target })),
-    positions: Object.fromEntries(nodes.map((node) => [node.id, node.position])),
-  }
-}
-
-function statusFor(workflow: Workflow) {
-  return [...workflow.versions].sort((a, b) => b.version_number - a.version_number)[0]?.status || 'draft'
-}
+const nodeTypes = { step: Step }
+const kinds = ['transform', 'condition', 'custom_code', 'llm', 'http', 'end']
 
 export default function App() {
+  const [tab, setTab] = useState('Workflows')
   const [token, setToken] = useState('')
+  const [connected, setConnected] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
-  const [name, setName] = useState('Untitled workflow')
-  const [search, setSearch] = useState('')
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [showKey, setShowKey] = useState(false)
-  const [mobileNav, setMobileNav] = useState(false)
-  const selected = workflows.find((item) => item.id === selectedId) || null
-  const latest = selected ? [...selected.versions].sort((a, b) => b.version_number - a.version_number)[0] : null
-  const visibleWorkflows = useMemo(() => workflows.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())), [workflows, search])
-
-  const load = useCallback(async (key = token) => {
-    if (!key.trim()) {
-      setMessage('Add your local platform API key to connect.')
-      return
-    }
-    setBusy(true)
-    try {
-      const rows = await api.list(key)
-      setWorkflows(rows)
-      setMessage('Connected to your local platform.')
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not load workflows.')
-    } finally { setBusy(false) }
-  }, [token])
-
-  useEffect(() => { if (selected) setName(selected.name) }, [selected])
-  const chooseWorkflow = (workflow: Workflow) => {
-    const graph = fromWorkflow(workflow)
-    setSelectedId(workflow.id)
-    setName(workflow.name)
-    setNodes(graph.nodes)
-    setEdges(graph.edges)
-    setMessage('')
+  const [name, setName] = useState('My first workflow')
+  const [nodes, setNodes, onNodesChange] = useNodesState(initial)
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges)
+  const [nodeId, setNodeId] = useState<string | null>(null)
+  const [configText, setConfigText] = useState('{}')
+  const [chat, setChat] = useState(false)
+  const [prompt, setPrompt] = useState('')
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [resources, setResources] = useState<Item[]>([])
+  const [resourceName, setResourceName] = useState('')
+  const [resourceText, setResourceText] = useState('')
+  const [query, setQuery] = useState('')
+  const [hits, setHits] = useState<Array<{ score: number; payload: { text: string; source: string; chunk: number } }>>([])
+  const [runs, setRuns] = useState<Array<{ id: string; workflow_id: string; status: string; result?: unknown }>>([])
+  const [schedule, setSchedule] = useState<{ exists?: boolean; paused?: boolean }>({})
+  const [minutes, setMinutes] = useState(60)
+  const [connections, setConnections] = useState<Record<string, unknown>>({})
+  const selected = workflows.find(w => w.id === selectedId)
+  const version = selected ? [...selected.versions].sort((a, b) => b.version_number - a.version_number)[0] : undefined
+  const selectedNode = nodes.find(n => n.id === nodeId)
+  async function task(action: () => Promise<void>) { setBusy(true); setNotice(''); try { await action() } catch (e) { setNotice(e instanceof Error ? e.message : 'Something went wrong') } finally { setBusy(false) } }
+  async function request<T>(path: string, body?: unknown) { return call<T>('/api/v1' + path, token, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }) }
+  async function connect() { await task(async () => { setWorkflows(await api.list(token)); setConnections(await request('/connections')); setConnected(true); setNotice('Workspace connected. You can now save your work.') }) }
+  async function navigate(next: string) { setTab(next); setResources([]); if (!connected) return; await task(async () => { const kind = ({ Agents: 'agents', Knowledge: 'documents', Integrations: 'tickets' } as Record<string, string>)[next]; if (kind) setResources(await request('/resources/' + kind)); if (next === 'Settings' || next === 'Memory') setConnections(await request('/connections')) }) }
+  function loadGraph(graph: { nodes: GraphNode[]; edges: GraphEdge[] }, positions: Record<string, { x: number; y: number }> = {}) {
+    setNodes(graph.nodes.map((n, i) => ({ id: n.id, type: 'step', position: positions[n.id] || { x: 70 + i * 320, y: 150 }, data: { kind: n.type, label: n.config.label || n.type.replaceAll('_', ' '), config: n.config } })))
+    setEdges(graph.edges.map(e => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.source_handle, targetHandle: e.target_handle })))
+    setNodeId(null)
   }
-  const connect = useCallback((connection: Connection) => setEdges((current) => addEdge({ ...connection, id: `edge-${crypto.randomUUID()}` }, current)), [setEdges])
-
-  const addNode = (type: 'action' | 'llm' | 'condition') => {
-    const id = `${type}-${crypto.randomUUID().slice(0, 8)}`
-    const labels = { action: 'Call a tool', llm: 'Ask an AI model', condition: 'Choose a path' }
-    setNodes((current) => [...current, {
-      id,
-      position: { x: 330 + current.length * 35, y: 310 + (current.length % 3) * 45 },
-      data: { label: labels[type], actionType: type },
-    }])
-    setMessage('Step added. Connect its handles on the canvas.')
+  async function choose(w: Workflow) { setSelectedId(w.id); setName(w.name); const v = [...w.versions].sort((a, b) => b.version_number - a.version_number)[0]; loadGraph(v.definition, v.editor_state.positions); setSchedule({}); if (v.status === 'active') await task(async () => setSchedule(await request(`/workflows/${w.id}/schedule`))) }
+  async function save() {
+    const graphNodes = nodes.map(n => ({ id: n.id, type: String(n.data.kind), config: { ...(n.data.config as Record<string, unknown>), label: String(n.data.label) } }))
+    const graphEdges = edges.map(e => ({ id: e.id, source: e.source, target: e.target, source_handle: e.sourceHandle, target_handle: e.targetHandle }))
+    const positions = Object.fromEntries(nodes.map(n => [n.id, n.position]))
+    if (selected && version) { const draft = version.status === 'draft' ? version : await api.createVersion(token, selected.id); await api.update(token, selected.id, draft, graphNodes, graphEdges, positions) }
+    else { const w = await api.create(token, name, graphNodes, graphEdges, positions); setSelectedId(w.id) }
+    setWorkflows(await api.list(token)); setNotice('Draft saved successfully.')
   }
-
-  const save = async () => {
-    if (!token.trim()) { setMessage('Add your local platform API key first.'); return }
-    if (!name.trim()) { setMessage('Give this workflow a name before saving.'); return }
-    setBusy(true)
-    const graph = toDefinition(nodes, edges)
-    try {
-      if (selected && latest?.status === 'draft') {
-        await api.update(token, selected.id, latest, graph.nodes, graph.edges, graph.positions)
-      } else if (selected) {
-        const draft = await api.createVersion(token, selected.id)
-        await api.update(token, selected.id, draft, graph.nodes, graph.edges, graph.positions)
-      } else {
-        const created = await api.create(token, name.trim(), graph.nodes, graph.edges, graph.positions)
-        setSelectedId(created.id)
-      }
-      await load(token)
-      setMessage(selected && latest?.status === 'draft' ? 'Draft saved.' : selected ? 'New draft version created.' : 'New workflow draft created.')
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save workflow.') }
-    finally { setBusy(false) }
-  }
-
-  const activate = async () => {
-    if (!selected || !latest || !token.trim()) return
-    setBusy(true)
-    try {
-      if (latest.status !== 'draft') { setMessage('Activation is available for a draft version.'); return }
-      const graph = toDefinition(nodes, edges)
-      await api.update(token, selected.id, latest, graph.nodes, graph.edges, graph.positions)
-      await api.transition(token, selected.id, latest.version_number, 'active')
-      await load(token)
-      setMessage('Workflow version is active. Execution is not connected yet.')
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not activate workflow.') }
-    finally { setBusy(false) }
-  }
-
-  return <div className="shell">
-    <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
-      <div className="brand"><div className="brand-mark"><Sparkles size={19} /></div><span>northstar</span><span className="brand-beta">PLATFORM</span></div>
-      <button className="workspace"><div className="workspace-icon">L</div><div className="workspace-copy"><strong>Local workspace</strong><small>Personal sandbox</small></div><ChevronDown size={15} /></button>
-      <div className="nav-label">BUILD</div>
-      <button className="nav-item"><Bot size={17} /> Agents <span className="nav-count">0</span></button>
-      <button className="nav-item nav-active"><WorkflowIcon size={17} /> Workflows <span className="nav-count">{workflows.length}</span></button>
-      <button className="nav-item nav-muted"><Database size={17} /> Knowledge <span className="soon">SOON</span></button>
-      <button className="nav-item nav-muted"><Layers3 size={17} /> Memory <span className="soon">SOON</span></button>
-      <div className="nav-label nav-label-spaced">OBSERVE</div>
-      <button className="nav-item nav-muted"><Activity size={17} /> Runs <span className="soon">SOON</span></button>
-      <button className="nav-item nav-muted"><Radio size={17} /> Integrations <span className="soon">SOON</span></button>
-      <div className="sidebar-bottom"><div className="service-health"><span className="health-dot" /><span>Local services</span><span className="health-status">ready</span></div><button className="nav-item"><Settings2 size={17} /> Settings</button><div className="profile"><div className="avatar">LS</div><div><strong>Luvkush Sharma</strong><small>Local developer</small></div><CircleHelp size={16} /></div></div>
-    </aside>
-    {mobileNav && <button className="scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
-
-    <main className="main-area">
-      <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={19} /></button><div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>Workflows</strong>{selected && <><span>/</span><strong>{selected.name}</strong></>}</div><div className="top-actions"><div className="local-pill"><span className="health-dot" /> LOCAL DEVELOPMENT</div><button className="icon-button" title="Help"><CircleHelp size={18} /></button><div className="top-avatar">LS</div></div></header>
-
-      <section className="page-content">
-        <div className="page-heading"><div><div className="eyebrow">WORKFLOW STUDIO <span>·</span> {workflows.length} SAVED</div><h1>{selected ? name : 'Workflows'}</h1><p>{selected ? 'Shape each step, connect the path, and save a version.' : 'Build repeatable AI workflows with a clear path from trigger to outcome.'}</p></div><button className="button button-primary" onClick={() => { setSelectedId(null); setName('Untitled workflow'); setNodes(initialNodes); setEdges(initialEdges); setMessage('New draft ready. Add steps and save when you are happy.') }}><Plus size={16} /> New workflow</button></div>
-
-        <div className="studio-grid">
-          <section className="builder-card">
-            <div className="builder-top"><div className="builder-title"><div className="workflow-icon"><GitBranch size={18} /></div><div><label>WORKFLOW DESIGNER</label><div className="builder-subtitle">Compose your automation</div></div></div><div className="builder-controls"><span className={`status-badge status-${latest?.status || 'draft'}`}><span />{latest?.status || 'new draft'}{latest ? ` · v${latest.version_number}` : ''}</span><button className="button button-soft" onClick={save} disabled={busy}><Save size={15} /> Save draft</button><button className="button button-dark" onClick={activate} disabled={!selected || busy}><ShieldCheck size={15} /> Activate</button></div></div>
-            <div className="workflow-name-row"><div className="field-label">WORKFLOW NAME</div><input className="workflow-name" value={name} onChange={(event) => setName(event.target.value)} aria-label="Workflow name" /><span className="edited-hint"><span className="health-dot" /> Changes save as a version</span></div>
-            <div className="canvas-wrap"><ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={connect} fitView fitViewOptions={{ padding: 0.3 }} minZoom={0.35} maxZoom={1.5} proOptions={{ hideAttribution: true }}><Background color="#d7dbe7" gap={22} size={1} /><Controls /><MiniMap nodeStrokeWidth={3} zoomable pannable /></ReactFlow><div className="canvas-tip"><Command size={13} /> Drag nodes · connect handles</div></div>
-            <div className="node-toolbar"><div><strong>ADD A STEP</strong><span>Drop a building block into your flow</span></div><button onClick={() => addNode('action')}><span className="step-icon step-action"><ArrowRight size={15} /></span><span><strong>Action</strong><small>Call a tool or API</small></span><Plus size={15} /></button><button onClick={() => addNode('llm')}><span className="step-icon step-llm"><Sparkles size={15} /></span><span><strong>AI model</strong><small>Reason or generate</small></span><Plus size={15} /></button><button onClick={() => addNode('condition')}><span className="step-icon step-condition"><GitBranch size={15} /></span><span><strong>Condition</strong><small>Choose a route</small></span><Plus size={15} /></button></div>
-          </section>
-
-          <aside className="right-rail"><section className="rail-card launch-card"><div className="rail-heading"><div><span className="rail-overline">GETTING STARTED</span><h2>Connect your workspace</h2></div><div className="connect-icon"><LockKeyhole size={18} /></div></div><p>Enter the local demo key configured in the Agent Platform API. It stays in this browser tab and is never stored.</p><label htmlFor="demo-token" className="field-label">LOCAL PLATFORM API KEY</label><div className="token-input"><input id="demo-token" type={showKey ? 'text' : 'password'} placeholder="Paste your local key" value={token} onChange={(event) => setToken(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void load() }} /><button aria-label={showKey ? 'Hide key' : 'Show key'} onClick={() => setShowKey(!showKey)}>{showKey ? <X size={15} /> : <ChevronDown size={15} />}</button></div><button className="button button-connect" onClick={() => void load()} disabled={busy}>{busy ? <RefreshCw size={15} className="spin" /> : <Cloud size={15} />}{busy ? 'Connecting…' : 'Connect to API'}<ArrowRight size={14} /></button>{message && <div className="notice" role="status">{message}</div>}<div className="security-note"><ShieldCheck size={14} /><span>Local only · use real identity before deployment</span></div></section>
-            <section className="rail-card workflow-list-card"><div className="list-heading"><div><span className="rail-overline">YOUR WORKSPACE</span><h2>Saved workflows</h2></div><button className="icon-button small" title="Refresh" onClick={() => void load()}><RefreshCw size={15} /></button></div><div className="search-box"><Search size={15} /><input aria-label="Search workflows" placeholder="Find a workflow…" value={search} onChange={(event) => setSearch(event.target.value)} /></div><div className="workflow-list">{visibleWorkflows.length === 0 ? <div className="empty-list"><div className="empty-glyph"><WorkflowIcon size={20} /></div><strong>{workflows.length ? 'No matching workflows' : 'Nothing here yet'}</strong><span>{workflows.length ? 'Try a different search.' : 'Save your first draft to see it here.'}</span></div> : visibleWorkflows.map((workflow) => <button key={workflow.id} className={`workflow-row ${selectedId === workflow.id ? 'workflow-row-active' : ''}`} onClick={() => chooseWorkflow(workflow)}><div className="row-glyph"><WorkflowIcon size={16} /></div><div className="row-copy"><strong>{workflow.name}</strong><small>Updated {new Date(workflow.updated_at).toLocaleDateString()}</small></div><span className={`mini-status mini-${statusFor(workflow)}`} /><ArrowRight size={14} className="row-arrow" /></button>)}</div><div className="list-footer">{workflows.length} workflow{workflows.length === 1 ? '' : 's'} in this workspace</div></section>
-          </aside>
-        </div>
-
-        <div className="bottom-strip"><div className="bottom-item"><Clock3 size={16} /><span><strong>Durable scheduling</strong><small>Temporal integration is the next build slice</small></span><ArrowDown size={14} /></div><div className="bottom-item"><Database size={16} /><span><strong>Bring your context</strong><small>Memory and knowledge connections planned</small></span><ArrowDown size={14} /></div><div className="bottom-item"><Activity size={16} /><span><strong>Understand every run</strong><small>Execution history and traces planned</small></span><ArrowDown size={14} /></div></div>
-        <footer className="footer"><span>Northstar Agent Platform <span className="footer-sep">/</span> Local preview</span><span>Built for clear, explainable automation <Sparkles size={12} /></span></footer>
-      </section>
-    </main>
-  </div>
+  function add(kind: string) { const id = crypto.randomUUID(); const config = kind === 'condition' ? { operator: 'AND', rules: [{ field: 'status', operator: 'equals', value: 'late' }] } : kind === 'custom_code' ? { language: 'python', code: 'def handler(inputs):\n    return {"result": inputs}\n' } : kind === 'transform' ? { set: {} } : {}; setNodes(old => [...old, { id, type: 'step', position: { x: 280, y: 300 + old.length * 35 }, data: { kind, label: kind.replaceAll('_', ' '), config } }]); setNodeId(id); setConfigText(JSON.stringify(config, null, 2)) }
+  async function createTicket(missing: string) { await request('/resources/tickets', { name: missing, config: { status: 'requested', origin: 'workflow-chat', description: prompt } }); setNotice('Action request saved to the local developer board. No external ticket was sent.') }
+  const label = tabs.find(t => t.name === tab)
+  return <div className="app-shell">
+    <aside className="sidebar"><div className="brand"><span><Sparkles /></span>northstar<small>STUDIO</small></div><div className="workspace"><span className="avatar">LS</span><div><strong>Your workspace</strong><small>Build something remarkable</small></div></div><span className="nav-caption">WORKSPACE</span><nav>{tabs.map(t => <button key={t.name} className={tab === t.name ? 'active' : ''} onClick={() => void navigate(t.name)}><t.icon size={20} />{t.name}{t.name === 'Workflows' && <small>{workflows.length}</small>}</button>)}</nav><div className="sidebar-foot"><span className={`dot ${connected ? 'online' : ''}`} />{connected ? 'Workspace connected' : 'Connect to get started'}<p>Ideas become actions.</p></div></aside>
+    <main><header className="topbar"><span>Workspace <span className="slash">/</span> {tab}</span><div><span className="environment">LOCAL WORKSPACE</span><span className="avatar">LS</span></div></header><div className="content"><div className="page-title"><div><span className="eyebrow">YOUR AUTOMATION WORKSPACE</span><h1>{tab === 'Workflows' ? 'From idea to impact.' : tab}</h1><p>{tab === 'Workflows' ? 'Design the steps. Let your workflows do the rest.' : 'Configure, explore and manage your workspace.'}</p></div>{label && <label.icon className="hero-icon" size={42} />}</div>
+      {!connected && <section className="connect-bar"><div><strong>Connect your workspace</strong><p>Enter your local platform key. It stays in this tab.</p></div><input type="password" placeholder="Platform API key" value={token} onChange={e => setToken(e.target.value)} /><button className="primary" disabled={busy} onClick={() => void connect()}>Connect <ArrowRight size={17} /></button></section>}
+      {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={17} /></button></div>}
+      {tab === 'Workflows' && <><div className="workflow-toolbar"><select aria-label="Saved workflow" value={selectedId || ''} onChange={e => { const w = workflows.find(w => w.id === e.target.value); if (w) void choose(w) }}><option value="">New workflow</option>{workflows.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select><button onClick={() => { setSelectedId(null); setNodes(initial); setEdges(initialEdges); setSchedule({}); setName('Untitled workflow') }}><Plus size={17} />New</button><button className="magic" onClick={() => setChat(!chat)}><Sparkles size={17} />Build with chat</button></div>
+      <div className="studio-layout"><section className="canvas-card"><div className="canvas-header"><input aria-label="Workflow name" value={name} disabled={!!selected} onChange={e => setName(e.target.value)} /><span className="badge">{version?.status || 'draft'} {version && `· v${version.version_number}`}</span><button disabled={busy || !connected} onClick={() => void task(save)}><Save size={16} />Save</button>{version?.status === 'draft' && <button disabled={busy} className="primary" onClick={() => void task(async () => { await save(); await api.transition(token, selectedId!, version.version_number, 'active'); setWorkflows(await api.list(token)); setNotice('Version activated. Configure a schedule or run it now.') })}>Activate</button>}{version?.status === 'active' && <button className="primary" onClick={() => void task(async () => { const run = await request<{ id: string; status: string }>(`/workflows/${selectedId}/runs`, { input: {} }); setRuns(old => [{ ...run, workflow_id: selectedId! }, ...old]); setNotice('Run submitted to Temporal. Open Runs for its result.') })}><Play size={16} />Run</button>}</div><div className="canvas"><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={c => setEdges(es => addEdge(c, es))} onNodeClick={(_, n) => { setNodeId(n.id); setConfigText(JSON.stringify(n.data.config || {}, null, 2)) }} fitView fitViewOptions={{ minZoom: 0.7, maxZoom: 1, padding: 0.2 }} minZoom={0.5} maxZoom={1.5}><Background gap={24} color="#dae0ef" /><Controls /></ReactFlow></div><div className="palette"><span>ADD A STEP</span>{kinds.map(k => <button key={k} onClick={() => add(k)}><Plus size={15} />{k.replaceAll('_', ' ')}</button>)}</div></section>
+      <aside className="inspector">{chat ? <><span className="eyebrow">AI WORKFLOW DESIGNER</span><h2>What would you like to build?</h2><p>Describe your goal. The model will check our action catalog and highlight anything missing.</p><textarea rows={6} value={prompt} onChange={e => setPrompt(e.target.value)} placeholder="When a shipment is late, ask the carrier for an updated ETA…" /><button className="primary wide" disabled={busy || !connected} onClick={() => void task(async () => setPlan(await request('/planner', { prompt })))}><Send size={16} />Generate a draft</button>{plan && <><p>{plan.explanation}</p>{plan.missing_actions.map(a => <button className="ticket" key={a} onClick={() => void task(() => createTicket(a))}><Plus size={16} />Request: {a}</button>)}<button className="wide" onClick={() => { setSelectedId(null); setName(plan.workflow.name); loadGraph(plan.workflow.definition); setChat(false); setNotice('Review the proposed draft before saving. Missing actions require implementation.') }}>Use this draft</button></>}</> : selectedNode ? <><span className="eyebrow">STEP SETTINGS</span><h2>{String(selectedNode.data.label)}</h2><label>Step name<input value={String(selectedNode.data.label)} onChange={e => setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, data: { ...n.data, label: e.target.value } } : n))} /></label>{selectedNode.data.kind === 'custom_code' ? <><label>Language<select value={String((selectedNode.data.config as Record<string, unknown>).language || 'python')} onChange={e => setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, data: { ...n.data, config: { ...(n.data.config as object), language: e.target.value } } } : n))}><option value="python">Python</option><option value="node">Node.js</option></select></label><textarea className="code-editor" rows={12} value={String((selectedNode.data.config as Record<string, unknown>).code || '')} onChange={e => setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, data: { ...n.data, config: { ...(n.data.config as object), code: e.target.value } } } : n))} spellCheck={false} /><p className="hint">Code is saved with the draft. Execution requires an isolated runtime adapter.</p></> : <>{selectedNode.data.kind === 'condition' && <><p>Combine rules with AND / OR. Connect both Yes and No handles.</p><Conditions value={selectedNode.data.config as Rule} onChange={config => { setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, data: { ...n.data, config } } : n)); setConfigText(JSON.stringify(config, null, 2)) }} /></>}<label>Configuration<textarea className="code-editor" rows={12} value={configText} onChange={e => setConfigText(e.target.value)} spellCheck={false} /></label><button className="wide" onClick={() => { try { const config = JSON.parse(configText); if (!config || Array.isArray(config) || typeof config !== 'object') throw Error(); setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, data: { ...n.data, config } } : n)); setNotice('Step configuration applied.') } catch { setNotice('Enter a valid JSON object.') } }}>Apply configuration</button></>}<button className="danger wide" onClick={() => { setNodes(ns => ns.filter(n => n.id !== nodeId)); setEdges(es => es.filter(e => e.source !== nodeId && e.target !== nodeId)); setNodeId(null) }}>Remove step</button></> : <><div className="inspector-art"><FlowIcon size={38} /></div><h2>Make each step count.</h2><p>Select a step to edit its settings, add code, or build a branching rule.</p><div className="tip">Start with a trigger, connect your actions, then finish with an outcome.</div></>}{version?.status === 'active' && <div className="schedule"><h3>Schedule</h3><p>Pausing stops future runs. In-progress runs continue.</p>{!schedule.exists ? <><label>Every (minutes)<input type="number" min={1} value={minutes} onChange={e => setMinutes(Number(e.target.value))} /></label><button className="wide" onClick={() => void task(async () => { await request(`/workflows/${selectedId}/schedule`, { every_minutes: minutes }); setSchedule({ exists: true, paused: false }) })}>Create schedule</button></> : <button className="wide" onClick={() => void task(async () => setSchedule(await request(`/workflows/${selectedId}/schedule/${schedule.paused ? 'resume' : 'pause'}`, {})))}>{schedule.paused ? <Play size={17} /> : <Pause size={17} />}{schedule.paused ? 'Resume schedule' : 'Pause schedule'}</button>}</div>}</aside></div></>}
+      {tab === 'Agents' && <div className="two-column"><section className="panel"><h2>Create an agent profile</h2><p>Define the instructions for your agent. Agent execution and tool attachment are the next runtime integration.</p><label>Name<input value={resourceName} onChange={e => setResourceName(e.target.value)} /></label><label>System instructions<textarea rows={8} value={resourceText} onChange={e => setResourceText(e.target.value)} placeholder="You help users…" /></label><button className="primary" disabled={!connected || busy} onClick={() => void task(async () => { await request('/resources/agents', { name: resourceName, config: { system_prompt: resourceText, status: 'draft' } }); setResources(await request('/resources/agents')); setNotice('Agent profile saved.') })}>Save profile</button></section><section className="panel"><h2>Your agents</h2>{resources.length ? resources.map(r => <article key={r.id}><Bot /><div><strong>{r.name}</strong><p>{String(r.config.system_prompt)}</p><span className="badge">draft profile</span></div></article>) : <p>No agent profiles yet. Create your first one.</p>}</section></div>}
+      {tab === 'Knowledge' && <div className="two-column"><section className="panel"><h2>Give your AI the right context.</h2><p>Upload UTF-8 text or Markdown. We chunk the content, generate embeddings, and store them in Qdrant.</p><input type="file" accept=".txt,.md,.csv" onChange={e => { const file = e.target.files?.[0]; if (file) { if (file.size > 200000) { setNotice('Please choose a file under 200 KB.'); return } setResourceName(file.name); void file.text().then(setResourceText) } }} /><label>Document name<input value={resourceName} onChange={e => setResourceName(e.target.value)} /></label><textarea rows={7} placeholder="Or paste your content here…" value={resourceText} onChange={e => setResourceText(e.target.value)} /><button className="primary" disabled={busy || !connected} onClick={() => void task(async () => { await request('/knowledge/documents', { name: resourceName, text: resourceText }); setResources(await request('/resources/documents')); setNotice('Document indexed in Qdrant.') })}>Index document</button>{resources.map(r => <article key={r.id}><Database /><div><strong>{r.name}</strong><p>{String(r.config.chunks)} chunks · {String(r.config.embedding_model)}</p></div></article>)}</section><section className="panel"><h2>Search your knowledge</h2><p>Ask a question to retrieve relevant passages and their sources.</p><input value={query} onChange={e => setQuery(e.target.value)} placeholder="What does our policy say about…" /><button disabled={busy || !connected} onClick={() => void task(async () => setHits(await request('/knowledge/search', { query })))}>Search</button>{hits.map((hit, i) => <article className="search-result" key={i}><strong>{hit.payload.source} · chunk {hit.payload.chunk + 1}</strong><p>{hit.payload.text}</p><small>Similarity {hit.score.toFixed(3)}</small></article>)}</section></div>}
+      {tab === 'Runs' && <section className="panel"><h2>Every step has a story.</h2><p>Runs submitted from this tab appear here. Refresh a run to inspect Temporal's result and branch decisions.</p>{runs.length === 0 && <div className="empty"><Activity size={42} /><h3>No runs submitted yet</h3><p>Activate an executable workflow and click Run.</p></div>}{runs.map(run => <article key={run.id}><div className="grow"><strong>{run.id}</strong><p>{run.status}</p>{run.result !== undefined && <pre>{JSON.stringify(run.result, null, 2)}</pre>}</div><button onClick={() => void task(async () => { const detail = await request<typeof run>(`/workflows/${run.workflow_id}/runs/${run.id}`); setRuns(old => old.map(r => r.id === run.id ? { ...r, ...detail } : r)) })}><RefreshCw size={16} />Refresh</button></article>)}</section>}
+      {tab === 'Integrations' && <><div className="feature-grid">{[{ title: 'Temporal', text: 'Durable workflow execution and schedules', badge: 'Runtime adapter added' }, { title: 'Qdrant', text: 'Semantic retrieval for uploaded documents', badge: 'Configure endpoint' }, { title: 'Model provider', text: 'Generate workflows from your instructions', badge: 'Configure server credentials' }].map(x => <section className="panel" key={x.title}><Plug /><h2>{x.title}</h2><p>{x.text}</p><span className="badge">{x.badge}</span></section>)}</div><section className="panel"><h2>Developer action board</h2><p>Local placeholders for missing actions. External board integration is not connected.</p>{resources.length ? resources.map(r => <article key={r.id}><Code /><div><strong>{r.name}</strong><p>{String(r.config.description || '')}</p><span className="badge">requested</span></div></article>) : <p>No requests yet. Use Build with chat to request a missing action.</p>}</section></>}
+      {tab === 'Memory' && <section className="panel"><Layers size={34} /><h2>Memory that follows your agents.</h2><p>Your existing agentic-memory service remains the source for long-term facts, preferences and episodes.</p><label>Configured service<input readOnly value={String(connections.memory_url || 'Not configured')} /></label><div className="tip">The endpoint is configured on the server. The agent runtime's memory attachment adapter is still pending; this screen does not claim to read or write memories yet.</div></section>}
+      {tab === 'Settings' && <section className="panel"><h2>Workspace connections</h2><p>Provider credentials are read from the platform's environment, never saved in workflow graphs.</p><label>Platform API key<input type="password" value={token} onChange={e => { setToken(e.target.value); setConnected(false) }} /></label><button className="primary" onClick={() => void connect()}>Reconnect</button><article><strong>Chat planner</strong><span className="badge">{connections.planner_configured ? 'Configured' : 'Needs STUDIO_LLM_API_KEY'}</span></article><article><strong>Embeddings</strong><span className="badge">{connections.embeddings_configured ? 'Configured' : 'Needs EMBEDDING_API_KEY and model'}</span></article><article><strong>Qdrant</strong><span>{String(connections.qdrant_url || 'Not configured')}</span></article></section>}
+      <footer>Northstar Studio <span>Designed for thoughtful automation.</span></footer>
+    </div></main></div>
 }
