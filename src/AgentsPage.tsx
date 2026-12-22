@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { Bot, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { call } from './api'
+
+export type AgentProfile = { id: string; name: string; config: Record<string, unknown> }
+
+type Props = { token: string; profiles: AgentProfile[]; onRefresh: () => Promise<void>; onNotice: (message: string) => void }
+
+/** Profile CRUD is available now; execution belongs to the upcoming agent runtime. */
+export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Props) {
+  const [editing, setEditing] = useState<AgentProfile | null>(null)
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [instructions, setInstructions] = useState('')
+  const [modelProvider, setModelProvider] = useState('workspace_default')
+  const [model, setModel] = useState('')
+  const [memoryEnabled, setMemoryEnabled] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  function reset() {
+    setEditing(null); setName(''); setDescription(''); setInstructions(''); setModelProvider('workspace_default'); setModel(''); setMemoryEnabled(false); setError('')
+  }
+
+  function edit(profile: AgentProfile) {
+    setEditing(profile)
+    setName(profile.name)
+    setDescription(String(profile.config.description || ''))
+    setInstructions(String(profile.config.system_prompt || ''))
+    setModelProvider(String(profile.config.model_provider || 'workspace_default'))
+    setModel(String(profile.config.model || ''))
+    setMemoryEnabled(profile.config.memory_enabled === true)
+    setError('')
+  }
+
+  async function save() {
+    setBusy(true); setError('')
+    try {
+      const payload = { name: name.trim(), config: { description: description.trim(), system_prompt: instructions.trim(), status: 'draft', model_provider: modelProvider, model: model.trim(), memory_enabled: memoryEnabled } }
+      await call(editing ? `/api/v1/resources/agents/${editing.id}` : '/api/v1/resources/agents', token, {
+        method: editing ? 'PUT' : 'POST', body: JSON.stringify(payload),
+      })
+      await onRefresh(); reset(); onNotice(editing ? 'Agent profile updated.' : 'Agent profile created as a draft.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save this agent profile.') }
+    finally { setBusy(false) }
+  }
+
+  async function remove(profile: AgentProfile) {
+    if (!window.confirm(`Delete the draft profile “${profile.name}”?`)) return
+    setBusy(true); setError('')
+    try {
+      await call<void>(`/api/v1/resources/agents/${profile.id}`, token, { method: 'DELETE' })
+      await onRefresh(); if (editing?.id === profile.id) reset(); onNotice('Agent profile deleted.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not delete this profile.') }
+    finally { setBusy(false) }
+  }
+
+  return <div className="page-stack agents-page">
+    <section className="page-intro-card"><div><span className="eyebrow">AGENT WORKSPACE</span><h2>Agent profiles</h2><p>Write the instructions your future agent will follow. Save and manage profiles here.</p></div><span className="intro-icon"><Bot size={27}/></span></section>
+    <div className="agents-layout">
+      <section className="panel agent-editor">
+        <div className="section-heading"><div><span className="eyebrow">{editing ? 'EDIT PROFILE' : 'NEW PROFILE'}</span><h2>{editing ? 'Update agent' : 'Create an agent'}</h2></div>{editing && <button aria-label="Stop editing" onClick={reset}><X size={17}/></button>}</div>
+        <p>Give it a clear role and boundaries. Keep secrets in server settings, never in the instructions.</p>
+        <label>Agent name<input value={name} maxLength={200} onChange={e => setName(e.target.value)} placeholder="Support triage assistant" /></label>
+        <label>What is this agent for?<input value={description} maxLength={500} onChange={e => setDescription(e.target.value)} placeholder="Sort incoming support requests and summarize them" /></label>
+        <div className="agent-config-grid"><label>Model provider<select value={modelProvider} onChange={e => setModelProvider(e.target.value)}><option value="workspace_default">Workspace default</option><option value="openrouter">OpenRouter</option><option value="google">Google Gemini</option></select></label><label>Model name <small>optional</small><input value={model} maxLength={200} onChange={e => setModel(e.target.value)} placeholder="Use provider default" /></label></div>
+        <label className="memory-toggle"><input type="checkbox" checked={memoryEnabled} onChange={e => setMemoryEnabled(e.target.checked)}/><span><strong>Plan to use Agentic Memory</strong><small>Saved as an agent preference. The runtime attachment is not active yet.</small></span></label>
+        <label>System instructions<textarea rows={10} value={instructions} maxLength={12000} onChange={e => setInstructions(e.target.value)} placeholder={'You are a helpful support assistant.\n\nExplain your role, the information to use, and the limits you must follow.'} /></label>
+        {error && <div className="connection-error" role="alert">{error}</div>}
+        <button className="primary" disabled={busy || !name.trim() || !instructions.trim()} onClick={() => void save()}><Plus size={16}/>{busy ? 'Saving…' : editing ? 'Save changes' : 'Save draft profile'}</button>
+      </section>
+      <section className="panel agent-list-panel">
+        <div className="section-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>Saved profiles <span className="count-pill">{profiles.length}</span></h2></div></div>
+        <div className="runtime-note"><span className="runtime-dot"/><div><strong>Agent runtime is the next build stage</strong><p>These are saved instructions and configuration profiles. They do not execute or call tools yet.</p></div></div>
+        {profiles.length === 0 ? <div className="page-empty"><div className="empty-icon"><Bot size={24}/></div><h3>No agent profiles yet</h3><p>Create a profile to store an agent’s name, purpose and system instructions.</p></div> : <div className="agent-cards">{profiles.map(profile => <article className="agent-card" key={profile.id}><span className="agent-avatar"><Bot size={19}/></span><div className="agent-card-main"><div className="agent-card-title"><h3>{profile.name}</h3><span className="badge draft">Draft profile</span></div><p>{String(profile.config.description || 'No purpose summary added.')}</p><div className="agent-meta-tags"><span>{String(profile.config.model_provider || 'workspace_default')}{profile.config.model ? ` · ${String(profile.config.model)}` : ''}</span>{profile.config.memory_enabled === true && <span>Memory preference saved</span>}</div><details><summary>View system instructions</summary><pre>{String(profile.config.system_prompt || '')}</pre></details></div><div className="agent-card-actions"><button aria-label={`Edit ${profile.name}`} title="Edit profile" onClick={() => edit(profile)}><Pencil size={15}/></button><button className="danger-icon" aria-label={`Delete ${profile.name}`} title="Delete profile" disabled={busy} onClick={() => void remove(profile)}><Trash2 size={15}/></button></div></article>)}</div>}
+      </section>
+    </div>
+  </div>
+}

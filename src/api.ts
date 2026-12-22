@@ -52,6 +52,7 @@ export async function call<T>(path: string, token: string, init: RequestInit = {
     } catch { /* The API may return a non-JSON proxy error. */ }
     throw new Error(detail)
   }
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 
