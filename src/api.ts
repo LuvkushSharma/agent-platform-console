@@ -28,7 +28,12 @@ export type Workflow = {
   versions: Version[]
 }
 
-const baseUrl = import.meta.env.VITE_PLATFORM_API_URL || 'http://127.0.0.1:8001'
+export const baseUrl = import.meta.env.VITE_PLATFORM_API_URL || 'http://127.0.0.1:8001'
+
+export async function checkApiHealth(): Promise<void> {
+  const response = await fetch(`${baseUrl}/health`)
+  if (!response.ok) throw new Error(`Platform API health check failed (${response.status}).`)
+}
 
 export async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${baseUrl}${path}`, {
