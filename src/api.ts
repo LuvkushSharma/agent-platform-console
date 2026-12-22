@@ -62,10 +62,10 @@ export const api = {
         editor_state: { positions },
       }),
     }),
-  createVersion: (token: string, workflowId: string) =>
+  createVersion: (token: string, workflowId: string, source?: { definition: Version['definition']; editor_state: Version['editor_state'] }) =>
     call<Version>(`/api/v1/workflows/${workflowId}/versions`, token, {
       method: 'POST',
-      body: JSON.stringify({}),
+      body: JSON.stringify(source || {}),
     }),
   update: (token: string, workflowId: string, version: Version, nodes: GraphNode[], edges: GraphEdge[], positions: Record<string, { x: number; y: number }>) =>
     call<Version>(`/api/v1/workflows/${workflowId}/versions/${version.version_number}`, token, {
