@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Bot, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { call } from './api'
+import SelectField from './SelectField'
 
 export type AgentProfile = { id: string; name: string; config: Record<string, unknown> }
 
@@ -63,7 +64,7 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
         <p>Give it a clear role and boundaries. Keep secrets in server settings, never in the instructions.</p>
         <label>Agent name<input value={name} maxLength={200} onChange={e => setName(e.target.value)} placeholder="Support triage assistant" /></label>
         <label>What is this agent for?<input value={description} maxLength={500} onChange={e => setDescription(e.target.value)} placeholder="Sort incoming support requests and summarize them" /></label>
-        <div className="agent-config-grid"><label>Model provider<select value={modelProvider} onChange={e => setModelProvider(e.target.value)}><option value="workspace_default">Workspace default</option><option value="openrouter">OpenRouter</option><option value="google">Google Gemini</option></select></label><label>Model name <small>optional</small><input value={model} maxLength={200} onChange={e => setModel(e.target.value)} placeholder="Use provider default" /></label></div>
+        <div className="agent-config-grid"><label>Model provider<SelectField ariaLabel="Model provider" value={modelProvider} onChange={setModelProvider} options={[{ value: 'workspace_default', label: 'Workspace default' }, { value: 'openrouter', label: 'OpenRouter' }, { value: 'google', label: 'Google Gemini' }]} /></label><label>Model name <small>optional</small><input value={model} maxLength={200} onChange={e => setModel(e.target.value)} placeholder="Use provider default" /></label></div>
         <label className="memory-toggle"><input type="checkbox" checked={memoryEnabled} onChange={e => setMemoryEnabled(e.target.checked)}/><span><strong>Plan to use Agentic Memory</strong><small>Saved as an agent preference. The runtime attachment is not active yet.</small></span></label>
         <label>System instructions<textarea rows={10} value={instructions} maxLength={12000} onChange={e => setInstructions(e.target.value)} placeholder={'You are a helpful support assistant.\n\nExplain your role, the information to use, and the limits you must follow.'} /></label>
         {error && <div className="connection-error" role="alert">{error}</div>}
