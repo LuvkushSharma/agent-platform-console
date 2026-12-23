@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Bot, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Activity, Bot, ChevronDown, Pencil, Play, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
 import { call } from './api'
 import SelectField from './SelectField'
 
 export type AgentProfile = { id: string; name: string; config: Record<string, unknown> }
+type AgentRun = { id: string; status: string; input: { message: string }; output: string; trace: Array<{ agent_id: string; agent_name: string; input: string; output?: string; handoffs: Array<{ agent_id: string; agent_name: string; task: string; result: string }> }>; created_at: string }
 
 type Props = { token: string; profiles: AgentProfile[]; onRefresh: () => Promise<void>; onNotice: (message: string) => void }
 
@@ -18,6 +19,9 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
   const [memoryEnabled, setMemoryEnabled] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [runInputs, setRunInputs] = useState<Record<string, string>>({})
+  const [runs, setRuns] = useState<Record<string, AgentRun[]>>({})
+  const [runningId, setRunningId] = useState('')
 
   function reset() {
     setEditing(null); setName(''); setDescription(''); setInstructions(''); setModelProvider('workspace_default'); setModel(''); setMemoryEnabled(false); setError('')
@@ -56,6 +60,28 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
     finally { setBusy(false) }
   }
 
+  async function setActive(profile: AgentProfile, active: boolean) {
+    setBusy(true); setError('')
+    try {
+      await call(`/api/v1/agents/${profile.id}/${active ? 'activate' : 'archive'}`, token, { method: 'POST' })
+      await onRefresh()
+      onNotice(active ? `${profile.name} is active and can be called by other active agents.` : `${profile.name} is archived.`)
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not change this agent status.') }
+    finally { setBusy(false) }
+  }
+
+  async function run(profile: AgentProfile) {
+    const message = (runInputs[profile.id] || '').trim()
+    if (!message) return
+    setRunningId(profile.id); setError('')
+    try {
+      const result = await call<AgentRun>(`/api/v1/agents/${profile.id}/runs`, token, { method: 'POST', body: JSON.stringify({ message }) })
+      setRuns(previous => ({ ...previous, [profile.id]: [result, ...(previous[profile.id] || [])] }))
+      onNotice(`${profile.name} completed a run${result.trace.length > 1 ? ` with ${result.trace.length - 1} delegated agent${result.trace.length > 2 ? 's' : ''}` : ''}.`)
+    } catch (e) { setError(e instanceof Error ? e.message : 'Agent run failed.') }
+    finally { setRunningId('') }
+  }
+
   return <div className="page-stack agents-page">
     <section className="page-intro-card"><div><span className="eyebrow">AGENT WORKSPACE</span><h2>Agent profiles</h2><p>Write the instructions your future agent will follow. Save and manage profiles here.</p></div><span className="intro-icon"><Bot size={27}/></span></section>
     <div className="agents-layout">
@@ -72,8 +98,13 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
       </section>
       <section className="panel agent-list-panel">
         <div className="section-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>Saved profiles <span className="count-pill">{profiles.length}</span></h2></div></div>
-        <div className="runtime-note"><span className="runtime-dot"/><div><strong>Agent runtime is the next build stage</strong><p>These are saved instructions and configuration profiles. They do not execute or call tools yet.</p></div></div>
-        {profiles.length === 0 ? <div className="page-empty"><div className="empty-icon"><Bot size={24}/></div><h3>No agent profiles yet</h3><p>Create a profile to store an agent’s name, purpose and system instructions.</p></div> : <div className="agent-cards">{profiles.map(profile => <article className="agent-card" key={profile.id}><span className="agent-avatar"><Bot size={19}/></span><div className="agent-card-main"><div className="agent-card-title"><h3>{profile.name}</h3><span className="badge draft">Draft profile</span></div><p>{String(profile.config.description || 'No purpose summary added.')}</p><div className="agent-meta-tags"><span>{String(profile.config.model_provider || 'workspace_default')}{profile.config.model ? ` · ${String(profile.config.model)}` : ''}</span>{profile.config.memory_enabled === true && <span>Memory preference saved</span>}</div><details><summary>View system instructions</summary><pre>{String(profile.config.system_prompt || '')}</pre></details></div><div className="agent-card-actions"><button aria-label={`Edit ${profile.name}`} title="Edit profile" onClick={() => edit(profile)}><Pencil size={15}/></button><button className="danger-icon" aria-label={`Delete ${profile.name}`} title="Delete profile" disabled={busy} onClick={() => void remove(profile)}><Trash2 size={15}/></button></div></article>)}</div>}
+        <div className="runtime-note"><span className="runtime-dot"/><div><strong>Run an agent or let it delegate</strong><p>Active agents can call other active agents in this workspace. Handoffs are bounded and visible in the run trace.</p></div></div>
+        {error && <div className="connection-error" role="alert">{error}</div>}
+        {profiles.length === 0 ? <div className="page-empty"><div className="empty-icon"><Bot size={24}/></div><h3>No agent profiles yet</h3><p>Create a profile to store an agent’s name, purpose and system instructions.</p></div> : <div className="agent-cards">{profiles.map(profile => {
+          const active = profile.config.status === 'active'
+          const profileRuns = runs[profile.id] || []
+          return <article className="agent-card" key={profile.id}><span className="agent-avatar"><Bot size={19}/></span><div className="agent-card-main"><div className="agent-card-title"><h3>{profile.name}</h3><span className={`badge ${active ? 'active' : profile.config.status === 'archived' ? 'archived' : 'draft'}`}>{active ? 'Active' : profile.config.status === 'archived' ? 'Archived' : 'Draft'}</span></div><p>{String(profile.config.description || 'No purpose summary added.')}</p><div className="agent-meta-tags"><span>{String(profile.config.model_provider || 'workspace_default')}{profile.config.model ? ` · ${String(profile.config.model)}` : ''}</span>{profile.config.memory_enabled === true && <span>Memory preference saved</span>}{active && <span>Can delegate to active agents</span>}</div><details><summary>View system instructions</summary><pre>{String(profile.config.system_prompt || '')}</pre></details>{active && <div className="agent-run-box"><label htmlFor={`run-${profile.id}`}>Try this agent</label><textarea id={`run-${profile.id}`} rows={2} value={runInputs[profile.id] || ''} onChange={e => setRunInputs(previous => ({ ...previous, [profile.id]: e.target.value }))} placeholder="Give it a task to complete…" /><button className="primary" disabled={runningId === profile.id || !runInputs[profile.id]?.trim()} onClick={() => void run(profile)}><Play size={14}/>{runningId === profile.id ? 'Running…' : 'Run agent'}</button></div>}{profileRuns.map(result => <details className="agent-run-result" key={result.id}><summary><Activity size={14}/>Run · {new Date(result.created_at).toLocaleString()}<ChevronDown size={14}/></summary><p><strong>Result</strong></p><pre>{result.output || '(The agent returned no text.)'}</pre>{result.trace.map((step, index) => <div className="agent-handoff" key={`${result.id}-${index}`}><span className="agent-avatar"><Bot size={14}/></span><div><strong>{step.agent_name}</strong><small>{step.input}</small>{step.handoffs.map(handoff => <p key={handoff.agent_id}>Delegated to <b>{handoff.agent_name}</b>: {handoff.result}</p>)}</div></div>)}</details>)}</div><div className="agent-card-actions"><button className={active ? 'agent-deactivate' : 'agent-activate'} disabled={busy || runningId === profile.id} title={active ? 'Archive agent' : 'Activate agent'} onClick={() => void setActive(profile, !active)}>{active ? <X size={15}/> : <ShieldCheck size={15}/>}</button><button aria-label={`Edit ${profile.name}`} title="Edit profile" onClick={() => edit(profile)}><Pencil size={15}/></button>{!active && <button className="danger-icon" aria-label={`Delete ${profile.name}`} title="Delete profile" disabled={busy} onClick={() => void remove(profile)}><Trash2 size={15}/></button>}</div></article>
+        })}</div>}
       </section>
     </div>
   </div>
