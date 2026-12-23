@@ -28,12 +28,23 @@ export type Workflow = {
   versions: Version[]
 }
 
+export type AuthUser = { email: string; tenant_id: string }
+export type LoginResponse = { access_token: string; token_type: 'bearer'; expires_in: number; user: AuthUser }
+
 export const baseUrl = import.meta.env.VITE_PLATFORM_API_URL || 'http://127.0.0.1:8001'
 
 export async function checkApiHealth(): Promise<void> {
   const response = await fetch(`${baseUrl}/health`)
   if (!response.ok) throw new Error(`Platform API health check failed (${response.status}).`)
 }
+
+export const login = (email: string, password: string) =>
+  call<LoginResponse>('/api/v1/auth/login', '', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+
+export const currentUser = (token: string) => call<AuthUser>('/api/v1/auth/me', token)
 
 export async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${baseUrl}${path}`, {

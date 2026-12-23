@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Activity, Bot, Check, CircleHelp, Database, KeyRound, RefreshCw, Server, Workflow } from 'lucide-react'
+import type { AuthUser } from './api'
 
 type Props = {
+  user: AuthUser | null
   connections: Record<string, unknown>
   onRefresh: () => Promise<void>
   onDisconnect: () => void
@@ -16,7 +18,7 @@ function ServiceCard({ icon: Icon, title, detail, status, footer }: { icon: type
   return <article className={`service-card ${status}`}><div className="service-card-head"><span className="service-icon"><Icon size={19}/></span><span className={`service-state ${status}`}><i/>{label}</span></div><h3>{title}</h3><p>{detail}</p><small>{footer}</small></article>
 }
 
-export default function SettingsPage({ connections, onRefresh, onDisconnect }: Props) {
+export default function SettingsPage({ user, connections, onRefresh, onDisconnect }: Props) {
   const [busy, setBusy] = useState(false)
   async function refresh() { setBusy(true); try { await onRefresh() } finally { setBusy(false) } }
   const tenant = String(connections.tenant_id || 'demo')
@@ -24,7 +26,7 @@ export default function SettingsPage({ connections, onRefresh, onDisconnect }: P
 
   return <div className="page-stack settings-page">
     <section className="page-intro-card"><div><span className="eyebrow">PLATFORM CONTROL</span><h2>Workspace settings</h2><p>See which services are connected and where their private configuration lives.</p></div><span className="intro-icon"><Server size={26}/></span></section>
-    <section className="panel settings-auth"><div className="section-heading"><div><span className="eyebrow">LOCAL ACCESS</span><h2>Development workspace</h2></div><span className="auth-mark"><KeyRound size={19}/></span></div><div className="auth-details"><div><small>Access method</small><strong>Local development key</strong><p>This is a single-tenant development gate. User accounts, sign-up and team workspaces are not implemented yet.</p></div><div><small>Current tenant</small><strong>{tenant}</strong><p>All current local resources are scoped to this tenant.</p></div></div><div className="auth-actions"><span className="token-kept"><Check size={15}/>Key held in this browser tab</span><button className="danger-outline" onClick={onDisconnect}>Disconnect this browser</button></div></section>
+    <section className="panel settings-auth"><div className="section-heading"><div><span className="eyebrow">SIGNED-IN ACCOUNT</span><h2>Development workspace</h2></div><span className="auth-mark"><KeyRound size={19}/></span></div><div className="auth-details"><div><small>Signed in as</small><strong>{user?.email || 'No active session'}</strong><p>This local account is configured by the platform operator. Public registration and password recovery are not enabled.</p></div><div><small>Current tenant</small><strong>{user?.tenant_id || tenant}</strong><p>Resources and workflow data are isolated by this tenant.</p></div></div><div className="auth-actions"><span className="token-kept"><Check size={15}/>Session token kept in browser memory</span><button className="danger-outline" onClick={onDisconnect}>Sign out</button></div></section>
     <div className="settings-heading"><div><span className="eyebrow">SERVICE STATUS</span><h2>Your platform connections</h2></div><button disabled={busy} onClick={() => void refresh()}><RefreshCw size={15} className={busy ? 'spin' : ''}/>{busy ? 'Checking…' : 'Refresh status'}</button></div>
     <div className="service-grid">
       <ServiceCard icon={Workflow} title="Workflow management" status={state(connections.workflow_reachable)} detail="Stores workflow definitions, versions and run history." footer="Internal API · reached through the platform" />
