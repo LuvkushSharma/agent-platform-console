@@ -1,6 +1,6 @@
 # Northstar Studio Console
 
-The React/TypeScript application for Northstar's local-first agent and workflow workspace. The browser talks only to the customer-facing Agent Platform API; credentials for Qdrant, Temporal, the model providers and Agentic Memory stay on the backend services.
+The React/TypeScript application for Northstar's local-first agent and workflow workspace. The browser talks only to the customer-facing Agent Platform API; model and Agentic Memory credentials stay on backend services. Workspace owners can configure Pinecone or Qdrant in Settings; their keys are encrypted and never returned to the browser.
 
 ## Product areas
 
@@ -22,7 +22,7 @@ flowchart LR
   W -->|Start/read run| T[Temporal]
   Worker[Temporal worker] -->|Poll and execute activities| T
   Worker --> A
-  A --> Q[Qdrant]
+  A --> Q[Selected knowledge database<br/>Pinecone or Qdrant]
   A --> M[Agentic Memory API :8002]
   M --> MDB[(Memory database · SQLite or PostgreSQL/pgvector)]
   MemoryWorker[Memory extraction worker] --> MDB
@@ -30,11 +30,11 @@ flowchart LR
   A --> Providers
 ```
 
-The platform API resolves tenant identity and orchestrates internal calls. Knowledge vectors live in Qdrant; Agentic Memory keeps memory vectors with its own database. `workflow-management-service` and `agentic-memory` are not browser-facing services.
+The platform API resolves tenant identity and orchestrates internal calls. Knowledge uses a provider adapter selected per workspace; Agentic Memory keeps memory vectors with its own database. `workflow-management-service` and `agentic-memory` are not browser-facing services.
 
 ## Run locally
 
-Start Temporal, the workflow API and worker, Agentic Memory API and worker, Qdrant, and Agent Platform first. See [Agent Platform's setup and architecture](../agent-platform/README.md) for the complete local sequence and environment variables.
+Start Temporal, the workflow API and worker, Agentic Memory API and worker, and Agent Platform first. Then choose and connect a knowledge database under Settings. See [Agent Platform's setup and architecture](../agent-platform/README.md) for the complete local sequence and environment variables.
 
 ```bash
 npm install
@@ -46,7 +46,7 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173), then use **Sign up** to cre
 
 ## Knowledge Base behavior
 
-The Knowledge page accepts UTF-8 text, Markdown and CSV files up to 200 KB or pasted text. The platform API chunks and embeds the text, then writes tenant-tagged vectors and source text to Qdrant. Search shows ranked source passages. Removing a document deletes its tenant-scoped points and local document entry. Knowledge requires a reachable Qdrant instance and an OpenAI-compatible embedding endpoint configured on the platform server.
+The Knowledge page accepts UTF-8 text, Markdown and CSV files up to 200 KB or pasted text. The platform API chunks and embeds the text, then writes tenant-tagged vectors and source text to the selected Pinecone or Qdrant database. Search shows ranked source passages. Removing a document deletes its tenant-scoped points and local document entry. Knowledge requires a connected database and an OpenAI-compatible embedding endpoint configured on the platform server.
 
 ## Workflow action picker
 
