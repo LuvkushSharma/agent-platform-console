@@ -1,15 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity, Bot, ChevronDown, Pencil, Play, Plus, ShieldCheck, Trash2, X } from 'lucide-react'
 import { call } from './api'
 import SelectField from './SelectField'
 
 export type AgentProfile = { id: string; name: string; config: Record<string, unknown> }
+type GatewayTool = { id: string; name: string; description: string; available: boolean; requirement?: string }
 type AgentRun = { id: string; status: string; input: { message: string }; output: string; trace: Array<{ agent_id: string; agent_name: string; input: string; output?: string; handoffs: Array<{ agent_id: string; agent_name: string; task: string; result: string }> }>; created_at: string }
 
-type Props = { token: string; profiles: AgentProfile[]; onRefresh: () => Promise<void>; onNotice: (message: string) => void }
+type Props = { token: string; profiles: AgentProfile[]; onRefresh: () => Promise<void>; onNotice: (message: string) => void; onNavigate: (page: string) => void }
 
 /** Profile CRUD is available now; execution belongs to the upcoming agent runtime. */
-export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Props) {
+export default function AgentsPage({ token, profiles, onRefresh, onNotice, onNavigate }: Props) {
   const [editing, setEditing] = useState<AgentProfile | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -17,14 +18,21 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
   const [modelProvider, setModelProvider] = useState('workspace_default')
   const [model, setModel] = useState('')
   const [memoryEnabled, setMemoryEnabled] = useState(false)
+  const [selectedTools, setSelectedTools] = useState<string[]>(['delegate_to_agent'])
+  const [gatewayTools, setGatewayTools] = useState<GatewayTool[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [runInputs, setRunInputs] = useState<Record<string, string>>({})
   const [runs, setRuns] = useState<Record<string, AgentRun[]>>({})
   const [runningId, setRunningId] = useState('')
 
+  useEffect(() => {
+    if (!token) { setGatewayTools([]); return }
+    void call<GatewayTool[]>('/api/v1/gateway/tools', token).then(setGatewayTools).catch(() => setGatewayTools([]))
+  }, [token])
+
   function reset() {
-    setEditing(null); setName(''); setDescription(''); setInstructions(''); setModelProvider('workspace_default'); setModel(''); setMemoryEnabled(false); setError('')
+    setEditing(null); setName(''); setDescription(''); setInstructions(''); setModelProvider('workspace_default'); setModel(''); setMemoryEnabled(false); setSelectedTools(['delegate_to_agent']); setError('')
   }
 
   function edit(profile: AgentProfile) {
@@ -35,13 +43,14 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
     setModelProvider(String(profile.config.model_provider || 'workspace_default'))
     setModel(String(profile.config.model || ''))
     setMemoryEnabled(profile.config.memory_enabled === true)
+    setSelectedTools(Array.isArray(profile.config.tools) ? profile.config.tools.filter((tool): tool is string => typeof tool === 'string') : ['delegate_to_agent'])
     setError('')
   }
 
   async function save() {
     setBusy(true); setError('')
     try {
-      const payload = { name: name.trim(), config: { description: description.trim(), system_prompt: instructions.trim(), status: 'draft', model_provider: modelProvider, model: model.trim(), memory_enabled: memoryEnabled } }
+      const payload = { name: name.trim(), config: { description: description.trim(), system_prompt: instructions.trim(), status: 'draft', model_provider: modelProvider, model: model.trim(), memory_enabled: memoryEnabled, tools: selectedTools } }
       await call(editing ? `/api/v1/resources/agents/${editing.id}` : '/api/v1/resources/agents', token, {
         method: editing ? 'PUT' : 'POST', body: JSON.stringify(payload),
       })
@@ -91,6 +100,7 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice }: Pro
         <label>Agent name<input value={name} maxLength={200} onChange={e => setName(e.target.value)} placeholder="Support triage assistant" /></label>
         <label>What is this agent for?<input value={description} maxLength={500} onChange={e => setDescription(e.target.value)} placeholder="Sort incoming support requests and summarize them" /></label>
         <div className="agent-config-grid"><label>Model provider<SelectField ariaLabel="Model provider" value={modelProvider} onChange={setModelProvider} options={[{ value: 'workspace_default', label: 'Workspace default' }, { value: 'openrouter', label: 'OpenRouter' }, { value: 'google', label: 'Google Gemini' }]} /></label><label>Model name <small>optional</small><input value={model} maxLength={200} onChange={e => setModel(e.target.value)} placeholder="Use provider default" /></label></div>
+        <section className="agent-tool-picker"><div className="tool-picker-head"><div><strong>Tools from Gateway</strong><small>Choose what this agent can use. Only checked tools are offered to its model.</small></div><button type="button" className="text-button" onClick={() => onNavigate('Gateway')}>Manage tools</button></div>{gatewayTools.length ? gatewayTools.map(tool => <label className={`tool-choice ${tool.available ? '' : 'unavailable'}`} key={tool.id}><input type="checkbox" disabled={!tool.available} checked={selectedTools.includes(tool.id)} onChange={() => setSelectedTools(current => current.includes(tool.id) ? current.filter(id => id !== tool.id) : [...current, tool.id])}/><span><strong>{tool.name}</strong><small>{tool.available ? tool.description : (tool.requirement || tool.description)}</small></span><em>{tool.available ? 'Ready' : 'Needs setup'}</em></label>) : <p className="tool-loading">{token ? 'Gateway catalog is unavailable. Open Gateway to inspect setup.' : 'Sign in to load available tools.'}</p>}</section>
         <label className="memory-toggle"><input type="checkbox" checked={memoryEnabled} onChange={e => setMemoryEnabled(e.target.checked)}/><span><strong>Plan to use Agentic Memory</strong><small>Saved as an agent preference. The runtime attachment is not active yet.</small></span></label>
         <label>System instructions<textarea rows={10} value={instructions} maxLength={12000} onChange={e => setInstructions(e.target.value)} placeholder={'You are a helpful support assistant.\n\nExplain your role, the information to use, and the limits you must follow.'} /></label>
         {error && <div className="connection-error" role="alert">{error}</div>}
