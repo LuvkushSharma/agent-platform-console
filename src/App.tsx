@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import SelectField from './SelectField'
 import { Conditions, type Rule } from './Conditions'
@@ -27,6 +28,50 @@ function Step({ data, selected }: NodeProps) {
 }
 const nodeTypes = { step: Step }
 const kinds = ['transform', 'condition', 'child_workflow', 'agent', 'custom_code', 'llm', 'http', 'end']
+
+function LandingWorkflowPreview() {
+  const [positions, setPositions] = useState(() => [{ x: 18, y: 24 }, { x: window.innerWidth < 560 ? 96 : 190, y: 124 }, { x: 34, y: 244 }])
+  const [messageIndex, setMessageIndex] = useState(0)
+  const drag = useRef<{ index: number; x: number; y: number } | null>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const messages = ['I found the key details.', 'Checking the request now…', 'Everything looks ready.']
+  useEffect(() => {
+    const timer = window.setInterval(() => setMessageIndex(index => (index + 1) % messages.length), 2600)
+    return () => window.clearInterval(timer)
+  }, [])
+  function move(event: PointerEvent<HTMLDivElement>) {
+    if (!drag.current || !stage.current) return
+    const { index, x, y } = drag.current
+    const bounds = stage.current.getBoundingClientRect()
+    setPositions(current => current.map((point, i) => i === index ? {
+      x: Math.max(0, Math.min(bounds.width - 188, point.x + event.clientX - x)),
+      y: Math.max(0, Math.min(bounds.height - 76, point.y + event.clientY - y)),
+    } : point))
+    drag.current = { index, x: event.clientX, y: event.clientY }
+  }
+  const links = [[0, 1], [1, 2]] as const
+  return <div className="signed-out-preview" aria-label="Interactive workflow preview. Drag the workflow nodes to move them.">
+    <div className="preview-window-head"><span><i/> Workspace canvas</span><span>Northstar Studio</span></div>
+    <div className="preview-stage" ref={stage} onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
+      <svg className="preview-connections" aria-hidden="true">
+        {links.map(([from, to]) => {
+          const a = positions[from], b = positions[to]
+          const sx = a.x + 176, sy = a.y + 36, ex = b.x, ey = b.y + 36, bend = Math.max(32, Math.abs(ex - sx) * .42)
+          return <path key={`${from}-${to}`} d={`M ${sx} ${sy} C ${sx + bend} ${sy}, ${ex - bend} ${ey}, ${ex} ${ey}`} />
+        })}
+      </svg>
+      {[
+        { label: 'TRIGGER', title: 'New request', icon: <FlowIcon size={17}/> },
+        { label: 'AGENT', title: 'Review details', icon: <Bot size={17}/> },
+        { label: 'OUTCOME', title: 'Ready to send', icon: <Check size={17}/> },
+      ].map((node, index) => <div key={node.label} className={`preview-node preview-node-${index}`} style={{ left: positions[index].x, top: positions[index].y }} role="button" tabIndex={0} aria-label={`Drag ${node.label.toLowerCase()} node`} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { index, x: event.clientX, y: event.clientY } }}>
+        <span>{node.icon}</span><div><small>{node.label}</small><strong>{node.title}</strong></div><span className="preview-node-grip" aria-hidden="true">⠿</span>
+      </div>)}
+    </div>
+    <div className="preview-agent-chat"><span className="preview-chat-avatar"><Bot size={15}/></span><div><strong>Review agent</strong><small key={messageIndex} className="preview-chat-message">{messages[messageIndex]}</small></div><span className="preview-speaking" aria-hidden="true"><i/><i/><i/></span></div>
+    <div className="preview-bottom"><span className="preview-pulse"/><div><strong>A clear view of every step</strong><small>Drag nodes around the canvas.</small></div><ArrowRight size={17}/></div>
+  </div>
+}
 
 export default function App() {
   const [tab, setTab] = useState('Workflows')
@@ -179,5 +224,5 @@ export default function App() {
       {tab === 'Memory' && <MemoryPage token={token} serviceReady={connections.memory_reachable === true && connections.memory_key_configured === true} onNotice={setNotice} />}
       {tab === 'Settings' && <SettingsPage user={user} token={token} connections={connections} onRefresh={async () => setConnections(await request('/connections'))} />}
       <footer>Northstar Studio <span>Designed for thoughtful automation.</span></footer>
-    </div></main></div>  : <main className="signed-out-shell"><header className="topbar public-topbar"><div className="brand"><span><Sparkles /></span>northstar<small>STUDIO</small></div><button onClick={() => { setAuthMode('signin'); setShowConnection(true) }}>Sign in</button></header><section className="signed-out-card"><div className="signed-out-copy"><span className="eyebrow">YOUR PRIVATE AUTOMATION WORKSPACE</span><h1>Make your ideas work for you.</h1><p>Build workflows, give agents the right tools, and put your team’s knowledge to work in one focused workspace.</p><div className="signed-out-features"><span><FlowIcon size={16}/>Visual workflows</span><span><Bot size={16}/>Helpful agents</span><span><Database size={16}/>Your knowledge</span></div><button className="primary" onClick={() => { setAuthMode('signup'); setShowConnection(true) }}>Create your workspace <ArrowRight size={17}/></button></div><div className="signed-out-preview" aria-hidden="true"><div className="preview-window-head"><span><i/> Workspace canvas</span><span>Northstar Studio</span></div><div className="preview-flow"><div className="preview-node"><span><FlowIcon size={17}/></span><div><small>TRIGGER</small><strong>New request</strong></div></div><i/><div className="preview-node"><span><Bot size={17}/></span><div><small>AGENT</small><strong>Review details</strong></div></div><i/><div className="preview-node"><span><Check size={17}/></span><div><small>OUTCOME</small><strong>Ready to send</strong></div></div></div><div className="preview-bottom"><span className="preview-pulse"/><div><strong>A clear view of every step</strong><small>Connect tools, data, and decisions.</small></div><ArrowRight size={17}/></div></div></section></main>}{showConnection && !connected && createPortal(<div className="modal-backdrop" onClick={() => setShowConnection(false)}><section className="connect-dialog login-dialog" onClick={e => e.stopPropagation()}><button className="dialog-close" onClick={() => setShowConnection(false)} aria-label="Close">×</button><span className="eyebrow">NORTHSTAR WORKSPACE</span><h2>{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'signup' ? 'Create a local account and a private workspace. You can sign in here on this machine.' : 'Sign in to open your workspace. Your session token stays in memory in this browser tab.'}</p><label className="access-key-label">Email<input type="email" autoComplete={authMode === 'signup' ? 'email' : 'username'} placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label><label className="access-key-label">Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder={authMode === 'signup' ? 'At least 10 characters' : 'Your password'} value={password} onChange={e => { setPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter' && (authMode === 'signin' || confirmPassword)) void connect() }} /></label>{authMode === 'signup' && <label className="access-key-label">Confirm password<input type="password" autoComplete="new-password" placeholder="Enter your password again" value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label>}{connectionError && <div className="connection-error" role="alert">{connectionError}</div>}<button className="primary wide" disabled={busy || !email.trim() || !password || (authMode === 'signup' && (password.length < 10 || password !== confirmPassword))} onClick={() => void connect()}>{busy ? (authMode === 'signup' ? 'Creating account…' : 'Signing in…') : (authMode === 'signup' ? 'Create account' : 'Sign in')} <ArrowRight size={17} /></button><p className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : 'New to Northstar?'} <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setConnectionError(''); setConfirmPassword('') }}>{authMode === 'signup' ? 'Sign in' : 'Create account'}</button></p></section></div>, document.body)}</>
+    </div></main></div>  : <main className="signed-out-shell"><header className="topbar public-topbar"><div className="brand"><span><Sparkles /></span>northstar<small>STUDIO</small></div><button onClick={() => { setAuthMode('signin'); setShowConnection(true) }}>Sign in</button></header><section className="signed-out-card"><div className="signed-out-copy"><span className="eyebrow">YOUR PRIVATE AUTOMATION WORKSPACE</span><h1>Make your ideas work for you.</h1><p>Build workflows, give agents the right tools, and put your team’s knowledge to work in one focused workspace.</p><div className="signed-out-features"><span><FlowIcon size={16}/>Visual workflows</span><span><Bot size={16}/>Helpful agents</span><span><Database size={16}/>Your knowledge</span></div><button className="primary" onClick={() => { setAuthMode('signup'); setShowConnection(true) }}>Create your workspace <ArrowRight size={17}/></button></div><LandingWorkflowPreview /></section></main>}{showConnection && !connected && createPortal(<div className="modal-backdrop" onClick={() => setShowConnection(false)}><section className="connect-dialog login-dialog" onClick={e => e.stopPropagation()}><button className="dialog-close" onClick={() => setShowConnection(false)} aria-label="Close">×</button><span className="eyebrow">NORTHSTAR WORKSPACE</span><h2>{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'signup' ? 'Create a local account and a private workspace. You can sign in here on this machine.' : 'Sign in to open your workspace. Your session token stays in memory in this browser tab.'}</p><label className="access-key-label">Email<input type="email" autoComplete={authMode === 'signup' ? 'email' : 'username'} placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label><label className="access-key-label">Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder={authMode === 'signup' ? 'At least 10 characters' : 'Your password'} value={password} onChange={e => { setPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter' && (authMode === 'signin' || confirmPassword)) void connect() }} /></label>{authMode === 'signup' && <label className="access-key-label">Confirm password<input type="password" autoComplete="new-password" placeholder="Enter your password again" value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label>}{connectionError && <div className="connection-error" role="alert">{connectionError}</div>}<button className="primary wide" disabled={busy || !email.trim() || !password || (authMode === 'signup' && (password.length < 10 || password !== confirmPassword))} onClick={() => void connect()}>{busy ? (authMode === 'signup' ? 'Creating account…' : 'Signing in…') : (authMode === 'signup' ? 'Create account' : 'Sign in')} <ArrowRight size={17} /></button><p className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : 'New to Northstar?'} <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setConnectionError(''); setConfirmPassword('') }}>{authMode === 'signup' ? 'Sign in' : 'Create account'}</button></p></section></div>, document.body)}</>
 }
