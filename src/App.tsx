@@ -5,7 +5,7 @@ import SelectField from './SelectField'
 import { Conditions, type Rule } from './Conditions'
 import { ReactFlow, Background, Controls, Handle, Position, addEdge, useNodesState, useEdgesState, type Node, type Edge, type NodeProps } from '@xyflow/react'
 import { Sparkles, Workflow as FlowIcon, Bot, Database, Layers, Activity, Plug, Settings, Plus, Play, Save, Pause, Send, X, Code, GitBranch, ArrowRight, Pencil, Check, CircleHelp, Upload, Trash2 } from 'lucide-react'
-import { api, baseUrl, call, checkApiHealth, currentUser, login, signup, type AuthUser, type Workflow, type GraphNode, type GraphEdge } from './api'
+import { api, baseUrl, call, checkApiHealth, currentUser, googleLogin, login, signup, type AuthUser, type LoginResponse, type Workflow, type GraphNode, type GraphEdge } from './api'
 import AgentsPage, { type AgentProfile } from './AgentsPage'
 import MemoryPage from './MemoryPage'
 import SettingsPage from './SettingsPage'
@@ -15,6 +15,39 @@ type Item = { id: string; name: string; config: Record<string, unknown> }
 type Plan = { workflow: { name: string; definition: { nodes: GraphNode[]; edges: GraphEdge[] } }; missing_actions: string[]; questions: string[]; explanation: string }
 type ActionInfo = { id: string; name: string; available: boolean; reason?: string }
 type WorkflowAgent = { id: string; name: string; config: Record<string, unknown> }
+type GoogleIdentity = { accounts: { id: { initialize: (options: { client_id: string; callback: (response: { credential: string }) => void }) => void; renderButton: (element: HTMLElement, options: Record<string, unknown>) => void } } }
+declare global { interface Window { google?: GoogleIdentity } }
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+
+function GoogleSignInButton({ onCredential }: { onCredential: (credential: string) => void }) {
+  const target = useRef<HTMLDivElement>(null)
+  const credentialHandler = useRef(onCredential)
+  credentialHandler.current = onCredential
+  useEffect(() => {
+    if (!googleClientId || !target.current) return
+    let cancelled = false
+    const render = () => {
+      if (cancelled || !target.current || !window.google) return
+      window.google.accounts.id.initialize({ client_id: googleClientId, callback: response => { if (response.credential) credentialHandler.current(response.credential) } })
+      window.google.accounts.id.renderButton(target.current, { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', width: 360, logo_alignment: 'left' })
+    }
+    if (window.google) render()
+    else {
+      let script = document.querySelector<HTMLScriptElement>('script[data-google-identity]')
+      if (!script) {
+        script = document.createElement('script')
+        script.src = 'https://accounts.google.com/gsi/client'
+        script.async = true
+        script.defer = true
+        script.dataset.googleIdentity = 'true'
+        document.head.appendChild(script)
+      }
+      script.addEventListener('load', render)
+    }
+    return () => { cancelled = true }
+  }, [])
+  return googleClientId ? <div className="google-signin" ref={target} /> : <div className="oauth-unconfigured">Google sign-in appears here after <code>VITE_GOOGLE_CLIENT_ID</code> is set for the console build.</div>
+}
 const tabs = [{ name: 'Workflows', icon: FlowIcon }, { name: 'Agents', icon: Bot }, { name: 'Gateway', icon: Plug }, { name: 'Knowledge', icon: Database }, { name: 'Memory', icon: Layers }, { name: 'Runs', icon: Activity }, { name: 'Integrations', icon: Plug }, { name: 'Settings', icon: Settings }]
 const initial: Node[] = [
   { id: 'start', type: 'step', position: { x: 70, y: 150 }, data: { kind: 'manual_trigger', label: 'Manual trigger', config: {} } },
@@ -30,41 +63,50 @@ const nodeTypes = { step: Step }
 const kinds = ['transform', 'condition', 'child_workflow', 'agent', 'custom_code', 'llm', 'http', 'end']
 
 function LandingWorkflowPreview() {
-  const [positions, setPositions] = useState(() => [{ x: 18, y: 24 }, { x: window.innerWidth < 560 ? 96 : 190, y: 124 }, { x: 34, y: 244 }])
+  const [positions, setPositions] = useState(() => {
+    const width = window.innerWidth
+    if (width >= 1120) return [{ x: Math.min(760, width * .51), y: 48 }, { x: Math.min(1010, width * .68), y: 190 }, { x: Math.min(760, width * .51), y: 350 }, { x: Math.min(1010, width * .68), y: 510 }]
+    return [{ x: 18, y: 300 }, { x: Math.max(108, width - 194), y: 410 }, { x: 18, y: 520 }, { x: Math.max(108, width - 194), y: 630 }]
+  })
   const [messageIndex, setMessageIndex] = useState(0)
+  const [activeNode, setActiveNode] = useState(0)
   const drag = useRef<{ index: number; x: number; y: number } | null>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const messages = ['I found the key details.', 'Checking the request now…', 'Everything looks ready.']
+  const messages = ['I found the key details.', 'Checking the request now…', 'I found the matching knowledge.', 'Everything looks ready.']
   useEffect(() => {
     const timer = window.setInterval(() => setMessageIndex(index => (index + 1) % messages.length), 2600)
-    return () => window.clearInterval(timer)
+    const workflowTimer = window.setInterval(() => setActiveNode(index => (index + 1) % 4), 1850)
+    return () => { window.clearInterval(timer); window.clearInterval(workflowTimer) }
   }, [])
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!drag.current || !stage.current) return
     const { index, x, y } = drag.current
     const bounds = stage.current.getBoundingClientRect()
+    const nodeWidth = window.innerWidth < 560 ? 174 : 220
     setPositions(current => current.map((point, i) => i === index ? {
-      x: Math.max(0, Math.min(bounds.width - 188, point.x + event.clientX - x)),
+      x: Math.max(0, Math.min(bounds.width - nodeWidth, point.x + event.clientX - x)),
       y: Math.max(0, Math.min(bounds.height - 76, point.y + event.clientY - y)),
     } : point))
     drag.current = { index, x: event.clientX, y: event.clientY }
   }
-  const links = [[0, 1], [1, 2]] as const
+  const links = [[0, 1], [1, 2], [2, 3]] as const
   return <div className="signed-out-preview" aria-label="Interactive workflow preview. Drag the workflow nodes to move them.">
     <div className="preview-window-head"><span><i/> Workspace canvas</span><span>Northstar Studio</span></div>
     <div className="preview-stage" ref={stage} onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
       <svg className="preview-connections" aria-hidden="true">
         {links.map(([from, to]) => {
           const a = positions[from], b = positions[to]
-          const sx = a.x + 176, sy = a.y + 36, ex = b.x, ey = b.y + 36, bend = Math.max(32, Math.abs(ex - sx) * .42)
-          return <path key={`${from}-${to}`} d={`M ${sx} ${sy} C ${sx + bend} ${sy}, ${ex - bend} ${ey}, ${ex} ${ey}`} />
+          const sx = a.x + (window.innerWidth < 560 ? 162 : 208), sy = a.y + 36, ex = b.x, ey = b.y + 36, bend = Math.max(32, Math.abs(ex - sx) * .42)
+          const pathId = `preview-link-${from}-${to}`
+          return <g key={`${from}-${to}`}><path id={pathId} d={`M ${sx} ${sy} C ${sx + bend} ${sy}, ${ex - bend} ${ey}, ${ex} ${ey}`} /><circle className="preview-signal" r="4"><animateMotion dur="1.55s" repeatCount="indefinite" begin={`${from * .45}s`}><mpath href={`#${pathId}`} /></animateMotion></circle></g>
         })}
       </svg>
       {[
         { label: 'TRIGGER', title: 'New request', icon: <FlowIcon size={17}/> },
         { label: 'AGENT', title: 'Review details', icon: <Bot size={17}/> },
+        { label: 'KNOWLEDGE', title: 'Find useful context', icon: <Database size={17}/> },
         { label: 'OUTCOME', title: 'Ready to send', icon: <Check size={17}/> },
-      ].map((node, index) => <div key={node.label} className={`preview-node preview-node-${index}`} style={{ left: positions[index].x, top: positions[index].y }} role="button" tabIndex={0} aria-label={`Drag ${node.label.toLowerCase()} node`} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { index, x: event.clientX, y: event.clientY } }}>
+      ].map((node, index) => <div key={node.label} className={`preview-node preview-node-${index} ${activeNode === index ? 'is-active' : ''}`} style={{ left: positions[index].x, top: positions[index].y, zIndex: activeNode === index ? 4 : 2, visibility: 'visible', opacity: 1 }} role="button" tabIndex={0} aria-label={`Drag ${node.label.toLowerCase()} node`} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { index, x: event.clientX, y: event.clientY } }}>
         <span>{node.icon}</span><div><small>{node.label}</small><strong>{node.title}</strong></div><span className="preview-node-grip" aria-hidden="true">⠿</span>
       </div>)}
     </div>
@@ -118,38 +160,36 @@ export default function App() {
   const selectedNode = nodes.find(n => n.id === nodeId)
   async function task(action: () => Promise<void>) { setBusy(true); setNotice(''); try { await action() } catch (e) { setNotice(e instanceof Error ? e.message : 'Something went wrong') } finally { setBusy(false) } }
   async function request<T>(path: string, body?: unknown, init?: RequestInit) { return call<T>('/api/v1' + path, token, init || (body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })) }
+  async function finishSession(session: LoginResponse, workspaceNotice: string) {
+    const sessionToken = session.access_token
+    const signedInUser = await currentUser(sessionToken)
+    setToken(sessionToken)
+    setUser(signedInUser)
+    setPassword('')
+    setConnected(true)
+    setShowConnection(false)
+    setConfirmPassword('')
+    const sessionRequest = <T,>(path: string) => call<T>('/api/v1' + path, sessionToken)
+    const [rowsResult, connectionsResult, actionsResult, agentsResult] = await Promise.allSettled([
+      api.list(sessionToken), sessionRequest('/connections'), sessionRequest<ActionInfo[]>('/actions'), sessionRequest<Item[]>('/resources/agents'),
+    ])
+    const rows = rowsResult.status === 'fulfilled' ? rowsResult.value : []
+    setWorkflows(rows)
+    const histories = await Promise.all(rows.map(w => sessionRequest<Array<{ id: string; workflow_id: string; status: string; started_at?: string; closed_at?: string }>>(`/workflows/${w.id}/runs`).catch(() => [])))
+    setRuns(histories.flat())
+    if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value as Record<string, unknown>)
+    if (actionsResult.status === 'fulfilled') setActionCatalog(actionsResult.value as ActionInfo[])
+    if (agentsResult.status === 'fulfilled') setAgentsForWorkflows(agentsResult.value as Item[])
+    setNotice(rowsResult.status === 'rejected' ? `${workspaceNotice} Workflow service is unavailable; workflow features will reconnect when it is running.` : workspaceNotice)
+  }
   async function connect() {
     setBusy(true)
     setConnectionError('')
     try {
       await checkApiHealth()
       const session = authMode === 'signup' ? await signup(email.trim(), password) : await login(email.trim(), password)
-      const sessionToken = session.access_token
-      const signedInUser = await currentUser(sessionToken)
-      setToken(sessionToken)
-      setUser(signedInUser)
-      setPassword('')
-      setConnected(true)
-      setShowConnection(false)
-      setConfirmPassword('')
-      const sessionRequest = <T,>(path: string) => call<T>('/api/v1' + path, sessionToken)
-      const [rowsResult, connectionsResult, actionsResult, agentsResult] = await Promise.allSettled([
-        api.list(sessionToken),
-        sessionRequest('/connections'),
-        sessionRequest<ActionInfo[]>('/actions'),
-        sessionRequest<Item[]>('/resources/agents'),
-      ])
-      const rows = rowsResult.status === 'fulfilled' ? rowsResult.value : []
-      setWorkflows(rows)
-      const histories = await Promise.all(rows.map(w => sessionRequest<Array<{ id: string; workflow_id: string; status: string; started_at?: string; closed_at?: string }>>(`/workflows/${w.id}/runs`).catch(() => [])))
-      setRuns(histories.flat())
-      if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value as Record<string, unknown>)
-      if (actionsResult.status === 'fulfilled') setActionCatalog(actionsResult.value as ActionInfo[])
-      if (agentsResult.status === 'fulfilled') setAgentsForWorkflows(agentsResult.value as Item[])
       const workspaceNotice = authMode === 'signup' ? 'Your account and private workspace are ready.' : 'Welcome back. Your workspace is connected.'
-      setNotice(rowsResult.status === 'rejected'
-        ? `${workspaceNotice} Workflow service is unavailable; workflow features will reconnect when it is running.`
-        : workspaceNotice)
+      await finishSession(session, workspaceNotice)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Connection failed.'
       if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
@@ -166,6 +206,17 @@ export default function App() {
     } finally {
       setBusy(false)
     }
+  }
+  async function connectGoogle(credential: string) {
+    setBusy(true)
+    setConnectionError('')
+    try {
+      await checkApiHealth()
+      await finishSession(await googleLogin(credential), 'Your Google account and private workspace are connected.')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Google sign-in failed.'
+      setConnectionError(message.includes('401') ? 'Google could not verify this account. Try again or use email and password.' : message)
+    } finally { setBusy(false) }
   }
   async function navigate(next: string) { setTab(next); setResources([]); if (!connected) return; await task(async () => { const kind = ({ Agents: 'agents', Knowledge: 'documents', Integrations: 'tickets' } as Record<string, string>)[next]; if (kind) setResources(await request('/resources/' + kind)); if (next === 'Settings' || next === 'Memory' || next === 'Knowledge') setConnections(await request('/connections')); if (next === 'Workflows') { setActionCatalog(await request('/actions')); setAgentsForWorkflows(await request('/resources/agents')) } if (next === 'Runs') { const groups = await Promise.all(workflows.map(w => request<Array<{id:string;workflow_id:string;status:string;started_at?:string;closed_at?:string}>>(`/workflows/${w.id}/runs`))); setRuns(groups.flat()) } }) }
   function loadGraph(graph: { nodes: GraphNode[]; edges: GraphEdge[] }, positions: Record<string, { x: number; y: number }> = {}) {
@@ -224,5 +275,5 @@ export default function App() {
       {tab === 'Memory' && <MemoryPage token={token} serviceReady={connections.memory_reachable === true && connections.memory_key_configured === true} onNotice={setNotice} />}
       {tab === 'Settings' && <SettingsPage user={user} token={token} connections={connections} onRefresh={async () => setConnections(await request('/connections'))} />}
       <footer>Northstar Studio <span>Designed for thoughtful automation.</span></footer>
-    </div></main></div>  : <main className="signed-out-shell"><header className="topbar public-topbar"><div className="brand"><span><Sparkles /></span>northstar<small>STUDIO</small></div><button onClick={() => { setAuthMode('signin'); setShowConnection(true) }}>Sign in</button></header><section className="signed-out-card"><div className="signed-out-copy"><span className="eyebrow">YOUR PRIVATE AUTOMATION WORKSPACE</span><h1>Make your ideas work for you.</h1><p>Build workflows, give agents the right tools, and put your team’s knowledge to work in one focused workspace.</p><div className="signed-out-features"><span><FlowIcon size={16}/>Visual workflows</span><span><Bot size={16}/>Helpful agents</span><span><Database size={16}/>Your knowledge</span></div><button className="primary" onClick={() => { setAuthMode('signup'); setShowConnection(true) }}>Create your workspace <ArrowRight size={17}/></button></div><LandingWorkflowPreview /></section></main>}{showConnection && !connected && createPortal(<div className="modal-backdrop" onClick={() => setShowConnection(false)}><section className="connect-dialog login-dialog" onClick={e => e.stopPropagation()}><button className="dialog-close" onClick={() => setShowConnection(false)} aria-label="Close">×</button><span className="eyebrow">NORTHSTAR WORKSPACE</span><h2>{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'signup' ? 'Create a local account and a private workspace. You can sign in here on this machine.' : 'Sign in to open your workspace. Your session token stays in memory in this browser tab.'}</p><label className="access-key-label">Email<input type="email" autoComplete={authMode === 'signup' ? 'email' : 'username'} placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label><label className="access-key-label">Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder={authMode === 'signup' ? 'At least 10 characters' : 'Your password'} value={password} onChange={e => { setPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter' && (authMode === 'signin' || confirmPassword)) void connect() }} /></label>{authMode === 'signup' && <label className="access-key-label">Confirm password<input type="password" autoComplete="new-password" placeholder="Enter your password again" value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label>}{connectionError && <div className="connection-error" role="alert">{connectionError}</div>}<button className="primary wide" disabled={busy || !email.trim() || !password || (authMode === 'signup' && (password.length < 10 || password !== confirmPassword))} onClick={() => void connect()}>{busy ? (authMode === 'signup' ? 'Creating account…' : 'Signing in…') : (authMode === 'signup' ? 'Create account' : 'Sign in')} <ArrowRight size={17} /></button><p className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : 'New to Northstar?'} <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setConnectionError(''); setConfirmPassword('') }}>{authMode === 'signup' ? 'Sign in' : 'Create account'}</button></p></section></div>, document.body)}</>
+    </div></main></div>  : <main className="signed-out-shell"><header className="topbar public-topbar"><div className="brand"><span><Sparkles /></span>northstar<small>STUDIO</small></div><button onClick={() => { setAuthMode('signin'); setShowConnection(true) }}>Sign in</button></header><section className="signed-out-card"><div className="signed-out-copy"><span className="eyebrow">YOUR PRIVATE AUTOMATION WORKSPACE</span><h1>Make your ideas work for you.</h1><p>Build workflows, give agents the right tools, and put your team’s knowledge to work in one focused workspace.</p><div className="signed-out-features"><span><FlowIcon size={16}/>Visual workflows</span><span><Bot size={16}/>Helpful agents</span><span><Database size={16}/>Your knowledge</span></div><button className="primary" onClick={() => { setAuthMode('signup'); setShowConnection(true) }}>Create your workspace <ArrowRight size={17}/></button></div><LandingWorkflowPreview /></section><section className="landing-details"><div className="landing-details-heading"><span className="eyebrow">FROM FIRST STEP TO FINISHED WORK</span><h2>Everything works together.</h2><p>Give each workflow a clear path, the right agent, and the context it needs to finish well.</p></div><div className="landing-detail-grid"><article><span className="landing-detail-icon"><FlowIcon size={21}/></span><small>01 · DESIGN</small><h3>Build the path</h3><p>Connect triggers, decisions, agents, and actions in a workflow you can understand at a glance.</p><span className="detail-line"/></article><article><span className="landing-detail-icon agent"><Bot size={21}/></span><small>02 · DELEGATE</small><h3>Bring in an agent</h3><p>Give focused specialists the tools and instructions they need, then inspect every handoff.</p><span className="detail-line"/></article><article><span className="landing-detail-icon knowledge"><Database size={21}/></span><small>03 · REMEMBER</small><h3>Keep useful context</h3><p>Find the right knowledge and memory when a workflow needs more than its current input.</p><span className="detail-line"/></article></div></section></main>}{showConnection && !connected && createPortal(<div className="modal-backdrop" onClick={() => setShowConnection(false)}><section className="connect-dialog login-dialog" onClick={e => e.stopPropagation()}><button className="dialog-close" onClick={() => setShowConnection(false)} aria-label="Close">×</button><span className="eyebrow">NORTHSTAR WORKSPACE</span><h2>{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p>{authMode === 'signup' ? 'Create an account and a private workspace.' : 'Sign in to open your private workspace.'}</p>{googleClientId && <><GoogleSignInButton onCredential={credential => void connectGoogle(credential)} /><div className="auth-divider"><span>or continue with email</span></div></>}<label className="access-key-label">Email<input type="email" autoComplete={authMode === 'signup' ? 'email' : 'username'} placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label><label className="access-key-label">Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder={authMode === 'signup' ? 'At least 10 characters' : 'Your password'} value={password} onChange={e => { setPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter' && (authMode === 'signin' || confirmPassword)) void connect() }} /></label>{authMode === 'signup' && <label className="access-key-label">Confirm password<input type="password" autoComplete="new-password" placeholder="Enter your password again" value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setConnectionError('') }} onKeyDown={e => { if (e.key === 'Enter') void connect() }} /></label>}{connectionError && <div className="connection-error" role="alert">{connectionError}</div>}<button className="primary wide" disabled={busy || !email.trim() || !password || (authMode === 'signup' && (password.length < 10 || password !== confirmPassword))} onClick={() => void connect()}>{busy ? (authMode === 'signup' ? 'Creating account…' : 'Signing in…') : (authMode === 'signup' ? 'Create account' : 'Sign in')} <ArrowRight size={17} /></button><p className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : 'New to Northstar?'} <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setConnectionError(''); setConfirmPassword('') }}>{authMode === 'signup' ? 'Sign in' : 'Create account'}</button></p></section></div>, document.body)}</>
 }

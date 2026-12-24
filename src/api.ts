@@ -50,6 +50,12 @@ export const signup = (email: string, password: string) =>
     body: JSON.stringify({ email, password }),
   })
 
+export const googleLogin = (credential: string) =>
+  call<LoginResponse>('/api/v1/auth/google', '', {
+    method: 'POST',
+    body: JSON.stringify({ credential }),
+  })
+
 export const currentUser = (token: string) => call<AuthUser>('/api/v1/auth/me', token)
 
 export async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
