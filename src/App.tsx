@@ -81,21 +81,30 @@ export default function App() {
       const session = authMode === 'signup' ? await signup(email.trim(), password) : await login(email.trim(), password)
       const sessionToken = session.access_token
       const signedInUser = await currentUser(sessionToken)
-      const sessionRequest = <T,>(path: string) => call<T>('/api/v1' + path, sessionToken)
-      const rows = await api.list(sessionToken)
-      setWorkflows(rows)
-      const histories = await Promise.all(rows.map(w => sessionRequest<Array<{ id: string; workflow_id: string; status: string; started_at?: string; closed_at?: string }>>(`/workflows/${w.id}/runs`).catch(() => [])))
-      setRuns(histories.flat())
-      setConnections(await sessionRequest('/connections'))
-      setActionCatalog(await sessionRequest('/actions'))
-      setAgentsForWorkflows(await sessionRequest('/resources/agents'))
       setToken(sessionToken)
       setUser(signedInUser)
       setPassword('')
       setConnected(true)
       setShowConnection(false)
       setConfirmPassword('')
-      setNotice(authMode === 'signup' ? 'Your account and private workspace are ready.' : 'Welcome back. Your workspace is connected.')
+      const sessionRequest = <T,>(path: string) => call<T>('/api/v1' + path, sessionToken)
+      const [rowsResult, connectionsResult, actionsResult, agentsResult] = await Promise.allSettled([
+        api.list(sessionToken),
+        sessionRequest('/connections'),
+        sessionRequest<ActionInfo[]>('/actions'),
+        sessionRequest<Item[]>('/resources/agents'),
+      ])
+      const rows = rowsResult.status === 'fulfilled' ? rowsResult.value : []
+      setWorkflows(rows)
+      const histories = await Promise.all(rows.map(w => sessionRequest<Array<{ id: string; workflow_id: string; status: string; started_at?: string; closed_at?: string }>>(`/workflows/${w.id}/runs`).catch(() => [])))
+      setRuns(histories.flat())
+      if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value as Record<string, unknown>)
+      if (actionsResult.status === 'fulfilled') setActionCatalog(actionsResult.value as ActionInfo[])
+      if (agentsResult.status === 'fulfilled') setAgentsForWorkflows(agentsResult.value as Item[])
+      const workspaceNotice = authMode === 'signup' ? 'Your account and private workspace are ready.' : 'Welcome back. Your workspace is connected.'
+      setNotice(rowsResult.status === 'rejected'
+        ? `${workspaceNotice} Workflow service is unavailable; workflow features will reconnect when it is running.`
+        : workspaceNotice)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Connection failed.'
       if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
