@@ -160,9 +160,9 @@ export default function App() {
   const selectedNode = nodes.find(n => n.id === nodeId)
   async function task(action: () => Promise<void>) { setBusy(true); setNotice(''); try { await action() } catch (e) { setNotice(e instanceof Error ? e.message : 'Something went wrong') } finally { setBusy(false) } }
   async function request<T>(path: string, body?: unknown, init?: RequestInit) { return call<T>('/api/v1' + path, token, init || (body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })) }
-  async function finishSession(session: LoginResponse, workspaceNotice: string) {
-    const sessionToken = session.access_token
+  async function restoreSession(sessionToken: string, workspaceNotice: string, persist = false) {
     const signedInUser = await currentUser(sessionToken)
+    if (persist) sessionStorage.setItem('northstar.session_token', sessionToken)
     setToken(sessionToken)
     setUser(signedInUser)
     setPassword('')
@@ -182,6 +182,17 @@ export default function App() {
     if (agentsResult.status === 'fulfilled') setAgentsForWorkflows(agentsResult.value as Item[])
     setNotice(rowsResult.status === 'rejected' ? `${workspaceNotice} Workflow service is unavailable; workflow features will reconnect when it is running.` : workspaceNotice)
   }
+  async function finishSession(session: LoginResponse, workspaceNotice: string) {
+    await restoreSession(session.access_token, workspaceNotice, true)
+  }
+  useEffect(() => {
+    const savedToken = sessionStorage.getItem('northstar.session_token')
+    if (!savedToken) return
+    void restoreSession(savedToken, 'Your workspace session was restored.').catch(() => {
+      sessionStorage.removeItem('northstar.session_token')
+      signOut()
+    })
+  }, [])
   async function connect() {
     setBusy(true)
     setConnectionError('')
@@ -255,6 +266,7 @@ export default function App() {
     try { setResourceText(await file.text()) } catch { setNotice('That file could not be read as text. Try a UTF-8 text or Markdown file.') }
   }
   function signOut() {
+    sessionStorage.removeItem('northstar.session_token')
     setConnected(false); setToken(''); setUser(null); setPassword(''); setConfirmPassword(''); setConnections({}); setResources([]); setWorkflows([]); setRuns([]); setActionCatalog([]); setAgentsForWorkflows([]); setSelectedId(null); setShowConnection(false); setWorkflowView('library'); setTab('Workflows'); setNotice('')
   }
   const label = tabs.find(t => t.name === tab)
