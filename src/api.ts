@@ -30,6 +30,7 @@ export type Workflow = {
 
 export type AuthUser = { email: string; tenant_id: string }
 export type LoginResponse = { access_token: string; token_type: 'bearer'; expires_in: number; user: AuthUser }
+export type SignupResponse = LoginResponse | { message: string }
 
 export const baseUrl = import.meta.env.VITE_PLATFORM_API_URL || 'http://127.0.0.1:8001'
 
@@ -45,7 +46,7 @@ export const login = (email: string, password: string) =>
   })
 
 export const signup = (email: string, password: string) =>
-  call<LoginResponse>('/api/v1/auth/signup', '', {
+  call<SignupResponse>('/api/v1/auth/signup', '', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   })
@@ -55,6 +56,11 @@ export const googleLogin = (credential: string) =>
     method: 'POST',
     body: JSON.stringify({ credential }),
   })
+
+export const verifyEmail = (token: string) => call<LoginResponse>('/api/v1/auth/verify-email', '', { method: 'POST', body: JSON.stringify({ token }) })
+export const forgotPassword = (email: string) => call<{ message: string }>('/api/v1/auth/forgot-password', '', { method: 'POST', body: JSON.stringify({ email }) })
+export const resetPassword = (token: string, new_password: string) => call<{ message: string }>('/api/v1/auth/reset-password', '', { method: 'POST', body: JSON.stringify({ token, new_password }) })
+export const resendVerification = (email: string) => call<{ message: string }>('/api/v1/auth/resend-verification', '', { method: 'POST', body: JSON.stringify({ email }) })
 
 export const currentUser = (token: string) => call<AuthUser>('/api/v1/auth/me', token)
 

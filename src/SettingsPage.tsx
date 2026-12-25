@@ -20,9 +20,10 @@ function ServiceCard({ icon: Icon, title, detail, status, footer }: { icon: type
 }
 
 export default function SettingsPage({ user, token, connections, onRefresh }: Props) {
+  const hosted = import.meta.env.VITE_APP_ENV === 'production'
   const [busy, setBusy] = useState(false)
   const initialStore = connections.vector_store as Record<string, unknown> | undefined
-  const [provider, setProvider] = useState(String(initialStore?.provider || 'pinecone'))
+  const [provider, setProvider] = useState(hosted ? 'pinecone' : String(initialStore?.provider || 'pinecone'))
   const [endpoint, setEndpoint] = useState(String(initialStore?.endpoint || ''))
   const [index, setIndex] = useState(String(initialStore?.index || ''))
   const [apiKey, setApiKey] = useState('')
@@ -35,7 +36,7 @@ export default function SettingsPage({ user, token, connections, onRefresh }: Pr
 
   useEffect(() => {
     if (!vectorStore) return
-    setProvider(String(vectorStore.provider || 'pinecone'))
+    setProvider(hosted ? 'pinecone' : String(vectorStore.provider || 'pinecone'))
     setEndpoint(String(vectorStore.endpoint || ''))
     setIndex(String(vectorStore.index || ''))
   }, [vectorStore?.provider, vectorStore?.endpoint, vectorStore?.index])
@@ -72,13 +73,13 @@ export default function SettingsPage({ user, token, connections, onRefresh }: Pr
       <ServiceCard icon={Activity} title="Memory extraction worker" status={state(connections.memory_worker_reachable)} detail="Processes newly captured episodes in the background." footer="Worker metrics endpoint on port 8003" />
       <ServiceCard icon={Bot} title="Workflow chat planner" status={connections.planner_configured === true ? 'ready' : 'missing'} detail="Turns a written request into a workflow draft." footer={connections.planner_configured ? `Model · ${String(connections.planner_model)}` : 'Set STUDIO_LLM_API_KEY and STUDIO_LLM_MODEL on the server'} />
       <ServiceCard icon={Database} title="Knowledge embeddings" status={connections.embeddings_configured === true ? 'ready' : 'missing'} detail="Converts uploaded knowledge into vectors for search." footer={connections.embeddings_configured ? `Model · ${String(connections.embedding_model)}` : 'Set EMBEDDING_API_KEY and EMBEDDING_MODEL on the server'} />
-      <ServiceCard icon={Database} title="Knowledge database" status={vectorStore?.connected === true ? 'ready' : vectorStore?.configured === true ? 'offline' : 'missing'} detail="Keeps searchable sections from your uploaded documents." footer={vectorStore?.configured ? `${String(vectorStore.provider)} · ${String(vectorStore.index)}` : 'Choose Pinecone or Qdrant below'} />
+      <ServiceCard icon={Database} title="Knowledge database" status={vectorStore?.connected === true && (!hosted || vectorStore.provider === 'pinecone') ? 'ready' : vectorStore?.configured === true ? 'offline' : 'missing'} detail="Keeps searchable sections from your uploaded documents." footer={vectorStore?.configured ? `${String(vectorStore.provider)} · ${String(vectorStore.index)}` : hosted ? 'Configure a Pinecone index below' : 'Choose Pinecone or Qdrant below'} />
     </div>
     <section className="panel vector-store-setup">
       <div className="section-heading"><div><span className="eyebrow">KNOWLEDGE STORAGE</span><h2>Choose where Knowledge is stored</h2></div><span className="auth-mark"><Database size={19}/></span></div>
-      <p>Select Pinecone or Qdrant. Northstar saves the searchable sections of your documents there. Your API key is encrypted on the platform server and never sent back to the browser.</p>
+      <p>{hosted ? 'Hosted Northstar stores searchable document sections in Pinecone.' : 'Select Pinecone or Qdrant for local development.'} Your API key is encrypted on the platform server and never sent back to the browser.</p>
       <div className="vector-store-fields">
-        <label>Database provider<SelectField ariaLabel="Knowledge database provider" value={provider} onChange={setProvider} options={[{ value: 'pinecone', label: 'Pinecone' }, { value: 'qdrant', label: 'Qdrant' }]} /></label>
+        {!hosted && <label>Database provider<SelectField ariaLabel="Knowledge database provider" value={provider} onChange={setProvider} options={[{ value: 'pinecone', label: 'Pinecone' }, { value: 'qdrant', label: 'Qdrant' }]} /></label>}
         <label>{provider === 'pinecone' ? 'Index host URL' : 'Qdrant URL'}<input type="url" value={endpoint} onChange={event => setEndpoint(event.target.value)} placeholder={provider === 'pinecone' ? 'https://your-index-….svc….pinecone.io' : 'https://your-cluster.example.com'} /></label>
         <label>{provider === 'pinecone' ? 'Index name' : 'Collection name'}<input value={index} onChange={event => setIndex(event.target.value)} placeholder={provider === 'pinecone' ? 'northstar-knowledge' : 'platform_knowledge'} /></label>
         <label>API key<input type="password" autoComplete="new-password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder={provider === 'pinecone' ? 'Paste Pinecone API key, or leave blank to use PINECONE_API_KEY' : 'Paste Qdrant API key (if required)'} /></label>
