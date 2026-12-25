@@ -5,7 +5,7 @@ import SelectField from './SelectField'
 import { Conditions, type Rule } from './Conditions'
 import { ReactFlow, Background, Controls, Handle, Position, addEdge, useNodesState, useEdgesState, type Node, type Edge, type NodeProps } from '@xyflow/react'
 import { Sparkles, Workflow as FlowIcon, Bot, Database, Layers, Activity, Plug, Settings, Plus, Play, Save, Pause, Send, X, Code, GitBranch, ArrowRight, Pencil, Check, CircleHelp, Upload, Trash2 } from 'lucide-react'
-import { api, baseUrl, call, checkApiHealth, currentUser, forgotPassword, googleLogin, login, resetPassword, resendVerification, signup, verifyEmail, type AuthUser, type LoginResponse, type Workflow, type GraphNode, type GraphEdge } from './api'
+import { api, baseUrl, call, checkApiHealth, currentUser, googleLogin, login, signup, type AuthUser, type LoginResponse, type Workflow, type GraphNode, type GraphEdge } from './api'
 import AgentsPage, { type AgentProfile } from './AgentsPage'
 import MemoryPage from './MemoryPage'
 import SettingsPage from './SettingsPage'
@@ -123,13 +123,11 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'forgot' | 'reset' | 'verification'>('signin')
-  const [resetToken, setResetToken] = useState('')
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
   const [user, setUser] = useState<AuthUser | null>(null)
   const [connected, setConnected] = useState(false)
   const [showConnection, setShowConnection] = useState(false)
   const [connectionError, setConnectionError] = useState('')
-  const [authFeedback, setAuthFeedback] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [workflows, setWorkflows] = useState<Workflow[]>([])
@@ -190,12 +188,8 @@ export default function App() {
     try {
       await checkApiHealth()
       if (authMode === 'signup') {
-        const result = await signup(email.trim(), password)
-        if (!('access_token' in result)) { setNotice(result.message); setAuthFeedback(result.message); setConnectionError(''); setPassword(''); setConfirmPassword(''); setAuthMode('verification'); return }
-        await finishSession(result, 'Your account and private workspace are ready.')
-      } else if (authMode === 'reset') {
-        const result = await resetPassword(resetToken, password)
-        setNotice(result.message); setAuthMode('signin'); setPassword(''); setResetToken(''); setConnectionError('')
+        const session = await signup(email.trim(), password)
+        await finishSession(session, 'Your account and private workspace are ready.')
       } else {
         const session = await login(email.trim(), password)
         await finishSession(session, 'Welcome back. Your workspace is connected.')
@@ -227,29 +221,6 @@ export default function App() {
       const message = error instanceof Error ? error.message : 'Google sign-in failed.'
       setConnectionError(message.includes('401') ? 'Google could not verify this account. Try again or use email and password.' : message)
     } finally { setBusy(false) }
-  }
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const verification = params.get('verify_email')
-    const recovery = params.get('reset_password')
-    if (recovery) { setResetToken(recovery); setAuthMode('reset'); setShowConnection(true); window.history.replaceState({}, '', window.location.pathname); return }
-    if (!verification) return
-    setShowConnection(true); setBusy(true)
-    void verifyEmail(verification).then(session => finishSession(session, 'Email confirmed. Your Northstar workspace is ready.'))
-      .catch(error => setConnectionError(error instanceof Error ? error.message : 'Email verification failed.'))
-      .finally(() => { setBusy(false); window.history.replaceState({}, '', window.location.pathname) })
-  }, [])
-  async function sendRecoveryLink() {
-    setBusy(true); setConnectionError('')
-    try { const result = await forgotPassword(email.trim()); setNotice(result.message); setAuthFeedback(result.message); setAuthMode('signin') }
-    catch (error) { setConnectionError(error instanceof Error ? error.message : 'Could not send a reset link.') }
-    finally { setBusy(false) }
-  }
-  async function sendVerificationAgain() {
-    setBusy(true); setConnectionError('')
-    try { const result = await resendVerification(email.trim()); setAuthFeedback(result.message) }
-    catch (error) { setConnectionError(error instanceof Error ? error.message : 'Could not send a verification link.') }
-    finally { setBusy(false) }
   }
   async function navigate(next: string) { setTab(next); setResources([]); if (!connected) return; await task(async () => { const kind = ({ Agents: 'agents', Knowledge: 'documents', Integrations: 'tickets' } as Record<string, string>)[next]; if (kind) setResources(await request('/resources/' + kind)); if (next === 'Settings' || next === 'Memory' || next === 'Knowledge') setConnections(await request('/connections')); if (next === 'Workflows') { setActionCatalog(await request('/actions')); setAgentsForWorkflows(await request('/resources/agents')) } if (next === 'Runs') { const groups = await Promise.all(workflows.map(w => request<Array<{id:string;workflow_id:string;status:string;started_at?:string;closed_at?:string}>>(`/workflows/${w.id}/runs`))); setRuns(groups.flat()) } }) }
   function loadGraph(graph: { nodes: GraphNode[]; edges: GraphEdge[] }, positions: Record<string, { x: number; y: number }> = {}) {
@@ -313,26 +284,15 @@ export default function App() {
         <section className="connect-dialog login-dialog" onClick={e => e.stopPropagation()}>
           <button className="dialog-close" onClick={() => setShowConnection(false)} aria-label="Close">×</button>
           <span className="eyebrow">NORTHSTAR WORKSPACE</span>
-          <h2>{authMode === 'verification' ? 'Check your inbox' : authMode === 'signup' ? 'Create your account' : authMode === 'forgot' ? 'Reset your password' : authMode === 'reset' ? 'Choose a new password' : 'Welcome back'}</h2>
-          <p>{authMode === 'verification' ? 'One last step: verify your email to activate your private workspace.' : authMode === 'signup' ? 'Create your account and we’ll send a verification link to your inbox.' : authMode === 'forgot' ? 'We’ll email you a secure link to reset your password.' : authMode === 'reset' ? 'Choose a new password for your Northstar account.' : 'Sign in to open your private workspace.'}</p>
-          {authMode === 'verification' ? <div className="verification-panel">
-            <span className="verification-mark"><Check size={25} strokeWidth={2.7}/></span>
-            <p>We sent a verification link to <strong>{email}</strong>. Open it to confirm your address and activate your workspace. If it’s missing, check your spam folder.</p>
-            {authFeedback && <div className="notice success" role="status">{authFeedback}</div>}
-            {connectionError && <div className="connection-error" role="alert">{connectionError}</div>}
-            <button className="primary wide" disabled={busy || !email.trim()} onClick={() => void sendVerificationAgain()}>{busy ? 'Sending…' : 'Resend verification email'}</button>
-            <p className="auth-switch"><button type="button" onClick={() => { setAuthMode('signin'); setConnectionError(''); setAuthFeedback('') }}>Back to sign in</button></p>
-          </div> : <>
-            {(authMode === 'signin' || authMode === 'signup') && googleClientId && <><GoogleSignInButton onCredential={credential => void connectGoogle(credential)} /><div className="auth-divider"><span>or continue with email</span></div></>}
-            {authMode !== 'reset' && <label className="access-key-label">Email<input type="email" autoComplete={authMode === 'signup' ? 'email' : 'username'} placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value); setConnectionError(''); setAuthFeedback('') }} /></label>}
-            {(authMode === 'signin' || authMode === 'signup' || authMode === 'reset') && <label className="access-key-label">{authMode === 'reset' ? 'New password' : 'Password'}<input type="password" autoComplete={authMode === 'signup' || authMode === 'reset' ? 'new-password' : 'current-password'} placeholder={authMode === 'signin' ? 'Your password' : 'At least 10 characters'} value={password} onChange={e => { setPassword(e.target.value); setConnectionError('') }} /></label>}
-            {(authMode === 'signup' || authMode === 'reset') && <label className="access-key-label">Confirm password<input type="password" autoComplete="new-password" placeholder="Enter your password again" value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setConnectionError('') }} /></label>}
-            {authFeedback && <div className="notice success" role="status">{authFeedback}</div>}
-            {connectionError && <div className="connection-error" role="alert">{connectionError}</div>}
-            <button className="primary wide" disabled={busy || (authMode !== 'reset' && !email.trim()) || ((authMode === 'signin' || authMode === 'signup' || authMode === 'reset') && !password) || ((authMode === 'signup' || authMode === 'reset') && (password.length < 10 || password !== confirmPassword))} onClick={() => authMode === 'forgot' ? void sendRecoveryLink() : void connect()}>{busy ? 'Working…' : authMode === 'signup' ? 'Create account' : authMode === 'forgot' ? 'Send reset link' : authMode === 'reset' ? 'Update password' : 'Sign in'} <ArrowRight size={17} /></button>
-            {authMode === 'signin' && <p className="auth-switch"><button type="button" onClick={() => { setAuthMode('forgot'); setConnectionError(''); setAuthFeedback('') }}>Forgot password?</button></p>}
-            <p className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : 'New to Northstar?'} <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setConnectionError(''); setAuthFeedback(''); setConfirmPassword('') }}>{authMode === 'signup' ? 'Sign in' : 'Create account'}</button></p>
-          </>}
+          <h2>{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
+          <p>{authMode === 'signup' ? 'Create an account and open your private workspace.' : 'Sign in to open your private workspace.'}</p>
+          {googleClientId && <><GoogleSignInButton onCredential={credential => void connectGoogle(credential)} /><div className="auth-divider"><span>or continue with email</span></div></>}
+          <label className="access-key-label">Email<input type="email" autoComplete={authMode === 'signup' ? 'email' : 'username'} placeholder="you@example.com" value={email} onChange={e => { setEmail(e.target.value); setConnectionError('') }} /></label>
+          <label className="access-key-label">Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder={authMode === 'signup' ? 'At least 10 characters' : 'Your password'} value={password} onChange={e => { setPassword(e.target.value); setConnectionError('') }} /></label>
+          {authMode === 'signup' && <label className="access-key-label">Confirm password<input type="password" autoComplete="new-password" placeholder="Enter your password again" value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setConnectionError('') }} /></label>}
+          {connectionError && <div className="connection-error" role="alert">{connectionError}</div>}
+          <button className="primary wide" disabled={busy || !email.trim() || !password || (authMode === 'signup' && (password.length < 10 || password !== confirmPassword))} onClick={() => void connect()}>{busy ? 'Working…' : authMode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={17} /></button>
+          <p className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : 'New to Northstar?'} <button type="button" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setConnectionError(''); setConfirmPassword('') }}>{authMode === 'signup' ? 'Sign in' : 'Create account'}</button></p>
         </section>
       </div>, document.body
     )}</>
