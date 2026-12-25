@@ -5,6 +5,7 @@ import SelectField from './SelectField'
 
 export type AgentProfile = { id: string; name: string; config: Record<string, unknown> }
 type GatewayTool = { id: string; name: string; description: string; available: boolean; requirement?: string; reason?: string | null }
+type Skill = { id: string; name: string; config: { description?: string } }
 type AgentRun = { id: string; status: string; input: { message: string }; output: string; trace: Array<{ agent_id: string; agent_name: string; input: string; output?: string; handoffs: Array<{ agent_id: string; agent_name: string; task: string; result: string }>; tool_calls?: Array<{ tool: string; input: unknown; output: unknown }> }>; created_at: string }
 
 type Props = { token: string; profiles: AgentProfile[]; onRefresh: () => Promise<void>; onNotice: (message: string) => void; onNavigate: (page: string) => void }
@@ -19,6 +20,8 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice, onNav
   const [model, setModel] = useState('')
   const [memoryEnabled, setMemoryEnabled] = useState(false)
   const [selectedTools, setSelectedTools] = useState<string[]>(['delegate_to_agent'])
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
   const [gatewayTools, setGatewayTools] = useState<GatewayTool[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -29,10 +32,11 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice, onNav
   useEffect(() => {
     if (!token) { setGatewayTools([]); return }
     void call<GatewayTool[]>('/api/v1/gateway/tools', token).then(setGatewayTools).catch(() => setGatewayTools([]))
+    void call<Skill[]>('/api/v1/skills', token).then(setSkills).catch(() => setSkills([]))
   }, [token])
 
   function reset() {
-    setEditing(null); setName(''); setDescription(''); setInstructions(''); setModelProvider('workspace_default'); setModel(''); setMemoryEnabled(false); setSelectedTools(['delegate_to_agent']); setError('')
+    setEditing(null); setName(''); setDescription(''); setInstructions(''); setModelProvider('workspace_default'); setModel(''); setMemoryEnabled(false); setSelectedTools(['delegate_to_agent']); setSelectedSkillIds([]); setError('')
   }
 
   function edit(profile: AgentProfile) {
@@ -44,13 +48,14 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice, onNav
     setModel(String(profile.config.model || ''))
     setMemoryEnabled(profile.config.memory_enabled === true || (Array.isArray(profile.config.tools) && profile.config.tools.includes('search_memory')))
     setSelectedTools(Array.isArray(profile.config.tools) ? profile.config.tools.filter((tool): tool is string => typeof tool === 'string') : ['delegate_to_agent'])
+    setSelectedSkillIds(Array.isArray(profile.config.skill_ids) ? profile.config.skill_ids.filter((id): id is string => typeof id === 'string') : [])
     setError('')
   }
 
   async function save() {
     setBusy(true); setError('')
     try {
-      const payload = { name: name.trim(), config: { description: description.trim(), system_prompt: instructions.trim(), status: 'draft', model_provider: modelProvider, model: model.trim(), memory_enabled: memoryEnabled, tools: selectedTools } }
+      const payload = { name: name.trim(), config: { description: description.trim(), system_prompt: instructions.trim(), status: 'draft', model_provider: modelProvider, model: model.trim(), memory_enabled: memoryEnabled, tools: selectedTools, skill_ids: selectedSkillIds } }
       await call(editing ? `/api/v1/resources/agents/${editing.id}` : '/api/v1/resources/agents', token, {
         method: editing ? 'PUT' : 'POST', body: JSON.stringify(payload),
       })
@@ -103,6 +108,7 @@ export default function AgentsPage({ token, profiles, onRefresh, onNotice, onNav
         <section className="agent-tool-picker"><div className="tool-picker-head"><div><strong>Tools from Gateway</strong><small>Choose what this agent can use. Only checked tools are offered to its model.</small></div><button type="button" className="text-button" onClick={() => onNavigate('Gateway')}>Manage tools</button></div>{gatewayTools.length ? gatewayTools.map(tool => <label className={`tool-choice ${tool.available ? '' : 'unavailable'}`} key={tool.id}><input type="checkbox" disabled={!tool.available} checked={selectedTools.includes(tool.id)} onChange={() => { setSelectedTools(current => current.includes(tool.id) ? current.filter(id => id !== tool.id) : [...current, tool.id]); if (tool.id === 'search_memory') setMemoryEnabled(!selectedTools.includes(tool.id)) }}/><span><strong>{tool.name}</strong><small>{tool.available ? tool.description : (tool.requirement || tool.reason || tool.description)}</small></span><em>{tool.available ? 'Ready' : 'Needs setup'}</em></label>) : <p className="tool-loading">{token ? 'Gateway catalog is unavailable. Open Gateway to inspect setup.' : 'Sign in to load available tools.'}</p>}</section>
         <label className="memory-toggle"><input type="checkbox" checked={memoryEnabled} disabled={!gatewayTools.some(tool => tool.id === 'search_memory' && tool.available)} onChange={e => { const enabled = e.target.checked; setMemoryEnabled(enabled); setSelectedTools(current => enabled ? [...new Set([...current, 'search_memory'])] : current.filter(id => id !== 'search_memory')) }}/><span><strong>Allow Agentic Memory search</strong><small>When enabled, the agent can retrieve matching memories for its user and session.</small></span></label>
         <label>System instructions<textarea rows={10} value={instructions} maxLength={12000} onChange={e => setInstructions(e.target.value)} placeholder={'You are a helpful support assistant.\n\nExplain your role, the information to use, and the limits you must follow.'} /></label>
+        <section className="agent-tool-picker"><div className="tool-picker-head"><div><strong>Skills</strong><small>Attach reusable task instructions. Skills do not add tools or run bundled scripts.</small></div><button type="button" className="text-button" onClick={() => onNavigate('Skills')}>Manage Skills</button></div>{skills.length ? skills.map(skill => <label className="tool-choice" key={skill.id}><input type="checkbox" checked={selectedSkillIds.includes(skill.id)} onChange={() => setSelectedSkillIds(current => current.includes(skill.id) ? current.filter(id => id !== skill.id) : [...current, skill.id])}/><span><strong>{skill.name}</strong><small>{skill.config.description || 'Imported Skill instructions'}</small></span><em>Instructions</em></label>) : <p className="tool-loading">No Skills yet. Import a SKILL.md from Skills.</p>}</section>
         {error && <div className="connection-error" role="alert">{error}</div>}
         <button className="primary" disabled={busy || !name.trim() || !instructions.trim()} onClick={() => void save()}><Plus size={16}/>{busy ? 'Saving…' : editing ? 'Save changes' : 'Save draft profile'}</button>
       </section>
