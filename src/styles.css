@@ -370,3 +370,50 @@ pre { background: #f7f2eb; color: #4d4035; }
   .memory-result, .run-card, .workflow-card, .workflow-card .card-symbol, .agent-avatar,
   .memory-icon, .service-icon { transition: none !important; }
 }
+
+/* Remaining green in the app is reserved for real connected/healthy/success states. */
+.hero-icon { color: #b86d48; }
+.catalog-open { color: #a45136; border-color: #e7cbb5; background: #fffaf4; }
+.catalog-open:hover { color: #87412d; background: #f8eee2; border-color: #dcb99c; }
+.edit-workflow { color: #a45136; border-color: #e7cbb5; background: #fffaf4; }
+.edit-workflow:hover { color: #87412d; background: #f8eee2; border-color: #dcb99c; }
+.signed-in-user { color: #83583e; }
+.environment { color: #8c633c; background: #f5eadc; }
+.library-tabs button span { color: #8c7a68; }
+.temporal-link { color: #9c5439; }
+
+/* Carry the warm palette through the signed-out animated preview as well. */
+.signed-out-shell {
+  background: radial-gradient(ellipse at 78% 24%, #f5e8d7 0, transparent 34%),
+    radial-gradient(ellipse at 10% 82%, #f7efe3 0, transparent 32%), #fbf7f1;
+}
+.signed-out-shell:before { background: #f1dfca80; }
+.signed-out-shell:after { background: #efe5d480; }
+.signed-out-shell > .public-topbar { border-color: #e9dfd3; background: #fffdf9eb; }
+.signed-out-shell > .public-topbar > button {
+  background: linear-gradient(135deg, #b45f3d, #97452f);
+  border-color: #98472f;
+  box-shadow: 0 8px 20px #934b3326;
+}
+.signed-out-shell > .public-topbar > button:hover { background: #91442f; border-color: #863b29; }
+.signed-out-shell > .public-topbar > button:focus-visible { outline-color: #d6a274; }
+.preview-stage { background: radial-gradient(ellipse at 76% 46%, #fffaf1aa 0%, #fff0 56%); }
+.preview-connections path { stroke: #cda47f; }
+.preview-connections .preview-signal { fill: #b86d48; filter: drop-shadow(0 2px 3px #934b3355); }
+.preview-node { border-color: #eadfd2; }
+.preview-node:hover, .preview-node.is-active { border-color: #d4a47f; }
+.preview-node > span:first-child, .preview-node-2 > span:first-child { background: #f6e8d9; color: #a45136; }
+.preview-node-1 > span:first-child, .preview-chat-avatar { background: #f2e9dc; color: #8e6a46; }
+.preview-node-3 > span:first-child { background: #edf0e4; color: #677a56; }
+.preview-node.is-active { box-shadow: 0 0 0 4px #d8b99930, 0 14px 30px #50351b19; }
+.preview-agent-chat { border-color: #eadfd2; }
+.preview-agent-chat strong { color: #7a5038; }
+.preview-speaking { background: #f8eee2; }
+.preview-speaking i { background: #b86d48; }
+.landing-detail-grid article { border-color: #eadfd2; background: linear-gradient(145deg, #fffdf9ed, #f8f0e7e8); }
+.landing-detail-grid article:hover { border-color: #d7b99e; }
+.landing-detail-grid article:after { border-color: #efe1d1; box-shadow: 0 0 0 22px #f8f0e7, 0 0 0 44px #fbf7f1; }
+.landing-detail-grid .detail-line { background: #d8b99e; }
+.landing-details:before { background: linear-gradient(90deg, transparent, #e4d1bd 16%, #e4d1bd 84%, transparent); }
+.landing-details-heading p, .landing-detail-grid p { color: #766f66; }
+.landing-detail-grid h3 { color: #3b3026; }
