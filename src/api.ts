@@ -70,13 +70,34 @@ export async function call<T>(path: string, token: string, init: RequestInit = {
   if (!response.ok) {
     let detail = `Request failed (${response.status})`
     try {
-      const body = await response.json() as { detail?: string }
-      detail = body.detail || detail
+      const body = await response.json() as unknown
+      const message = readableError(body)
+      if (message) detail = message
     } catch { /* The API may return a non-JSON proxy error. */ }
     throw new Error(detail)
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
+}
+
+function readableError(value: unknown): string | null {
+  if (typeof value === 'string') return value.trim() || null
+  if (Array.isArray(value)) {
+    const messages = value.map(readableError).filter((item): item is string => Boolean(item))
+    return messages.length ? messages.join('; ') : null
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    for (const key of ['detail', 'message', 'error']) {
+      const message = readableError(record[key])
+      if (message) return message
+    }
+    if (typeof record.msg === 'string') {
+      const location = Array.isArray(record.loc) ? record.loc.filter(part => typeof part === 'string' || typeof part === 'number').join('.') : ''
+      return location ? `${location}: ${record.msg}` : record.msg
+    }
+  }
+  return null
 }
 
 export const api = {
