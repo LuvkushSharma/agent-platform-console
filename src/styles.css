@@ -544,3 +544,57 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .preview-node-3 > span:first-child { background: #f5eadb; color: #805a39; }
 .preview-pulse { background: #b8794e; }
 .preview-bottom { color: #805a39; }
+
+/* Keep the public navigation on one compact, predictable row. */
+.public-topbar { height: 76px; min-height: 76px; flex-wrap: nowrap; }
+.public-links { flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; white-space: nowrap; }
+.public-links > button { min-width: 104px; min-height: 46px; color: #fff; background: linear-gradient(135deg, #b45f3d, #97452f); border-color: #98472f; box-shadow: 0 8px 20px #934b3326; }
+.public-links > button:hover { color: #fff; background: linear-gradient(135deg, #a95235, #863b29); border-color: #863b29; }
+.public-links > button:focus-visible { outline-color: #d6a274; }
+
+.about-flow-section { padding: 8px 0 2px; }
+.about-section-heading h3 { margin: 10px 0 4px; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.8px; }
+.about-section-heading p { margin: 0; }
+.about-flow { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 12px; margin: 22px 0 4px; }
+.about-flow article { min-width: 0; min-height: 174px; padding: 18px; border: 1px solid var(--warm-line); border-radius: 17px; background: var(--warm-card); box-shadow: 0 8px 24px #50351b08; }
+.about-flow-icon, .about-pillars article > span { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: #f5e8d9; color: #a45136; }
+.about-flow-icon.agent, .about-pillars article > span.agent { color: #8f6746; background: #f4eadd; }
+.about-flow-icon.knowledge, .about-pillars article > span.knowledge { color: #a45136; background: #f8eee2; }
+.about-flow-icon.outcome, .about-pillars article > span.memory, .about-pillars article > span.tools, .about-pillars article > span.runs { color: #805a39; background: #f5eadb; }
+.about-flow article small, .about-pillars article small { display: block; margin-top: 14px; color: #8c7b69; font-size: 9px; font-weight: 750; letter-spacing: 1.3px; }
+.about-flow article strong { display: block; margin-top: 5px; color: #493a2e; font-size: 16px; }
+.about-flow article p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
+.about-flow-link { color: #ad7754; }
+.about-flow-link svg { width: 19px; }
+.about-pillars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.about-pillars article { min-height: 220px; }
+.about-pillars article h3 { margin: 9px 0 7px; }
+.about-pillars article p { font-size: 13px; line-height: 1.55; }
+.about-principles { background: linear-gradient(120deg, #fffdf9, #f7eee3); }
+.landing-about { padding-top: 12px; }
+.landing-about-heading { max-width: 730px; }
+.landing-about-heading h2 { max-width: 700px; }
+.landing-about-heading p { max-width: 700px; }
+.landing-about-flow { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); gap: 14px; align-items: center; margin-top: 26px; }
+.landing-about-flow article { min-width: 0; min-height: 160px; padding: 17px; border: 1px solid #ead9c6; border-radius: 16px; background: #fffdf9; box-shadow: 0 10px 26px #50351b08; }
+.landing-about-flow article > span { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: #f5e8d9; color: #a45136; }
+.landing-about-flow article small { display: block; margin-top: 13px; color: #8c7b69; font-size: 9px; font-weight: 750; letter-spacing: 1.2px; }
+.landing-about-flow article strong { display: block; margin-top: 5px; color: #493a2e; }
+.landing-about-flow article p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
+.landing-about-flow > i { color: #ad7754; font-size: 21px; font-style: normal; }
+.landing-about-extras { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.landing-about-extras span { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #ead9c6; border-radius: 999px; background: #fffdf9; color: #79563d; font-size: 13px; font-weight: 650; }
+.landing-about-extras svg { color: #a45136; }
+@media (max-width: 900px) {
+  .about-flow, .landing-about-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-flow-link, .landing-about-flow > i { display: none; }
+}
+@media (max-width: 600px) {
+  .about-flow, .about-pillars, .landing-about-flow { grid-template-columns: 1fr; }
+  .about-flow article, .landing-about-flow article { min-height: 0; }
+  .about-pillars article { min-height: 0; }
+  .public-topbar { padding-right: 14px; padding-left: 14px; }
+  .public-links { gap: 2px; }
+  .public-links a { padding: 9px 7px; font-size: 12px; }
+  .public-links > button { min-width: 82px; min-height: 42px; padding: 8px 10px; font-size: 13px; }
+}
