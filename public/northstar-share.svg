@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">Northstar Studio</title>
+  <desc id="description">Make your ideas work for you with visual workflows, helpful agents, and team knowledge.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fffaf4"/>
+      <stop offset="1" stop-color="#f4eadc"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ce8050"/>
+      <stop offset="1" stop-color="#99452f"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="150%" height="170%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#654333" flood-opacity=".12"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#paper)"/>
+  <circle cx="1090" cy="90" r="170" fill="#d9eee1" opacity=".65"/>
+  <circle cx="1060" cy="610" r="190" fill="#eddbbf" opacity=".48"/>
+  <circle cx="190" cy="610" r="210" fill="#f5e7d7" opacity=".62"/>
+  <rect x="72" y="64" width="56" height="56" rx="16" fill="url(#mark)"/>
+  <path d="M100 75c1.4 9.2 3.4 13 11.6 17.5-8.2 4.5-10.2 8.3-11.6 17.5-1.4-9.2-3.4-13-11.6-17.5C96.6 88 98.6 84.2 100 75Z" fill="none" stroke="#fffaf5" stroke-linejoin="round" stroke-width="2.8"/>
+  <path d="M113 75v7M109.5 78.5h7" fill="none" stroke="#fffaf5" stroke-linecap="round" stroke-width="2"/>
+  <text x="146" y="101" fill="#302c27" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="750" letter-spacing="-1">northstar</text>
+  <text x="287" y="101" fill="#8a91a7" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="3">STUDIO</text>
+  <text x="74" y="220" fill="#8a91a7" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="4">YOUR PRIVATE AUTOMATION WORKSPACE</text>
+  <text x="72" y="310" fill="#302c27" font-family="Inter, Arial, sans-serif" font-size="68" font-weight="750" letter-spacing="-3">Make your ideas</text>
+  <text x="72" y="382" fill="#302c27" font-family="Inter, Arial, sans-serif" font-size="68" font-weight="750" letter-spacing="-3">work for you.</text>
+  <text x="76" y="438" fill="#746d64" font-family="Inter, Arial, sans-serif" font-size="21">Build workflows, give agents the right tools, and put your</text>
+  <text x="76" y="470" fill="#746d64" font-family="Inter, Arial, sans-serif" font-size="21">team’s knowledge to work in one focused workspace.</text>
+  <g font-family="Inter, Arial, sans-serif" font-size="15" font-weight="650" fill="#28614d">
+    <rect x="76" y="518" width="174" height="42" rx="21" fill="#fff" stroke="#d3e3d6"/>
+    <text x="96" y="544">◇  Visual workflows</text>
+    <rect x="263" y="518" width="158" height="42" rx="21" fill="#fff" stroke="#d3e3d6"/>
+    <text x="283" y="544">✳  Helpful agents</text>
+    <rect x="434" y="518" width="155" height="42" rx="21" fill="#fff" stroke="#d3e3d6"/>
+    <text x="454" y="544">▤  Your knowledge</text>
+  </g>
+  <path d="M718 170c105 0 82 105 183 105s74-86 179-86M718 170c0 104 43 177 127 177s76-100 149-100M718 170c-25 152 9 269 118 269s83-192 158-192" fill="none" stroke="#c99b70" stroke-dasharray="5 10" stroke-linecap="round" stroke-width="3" opacity=".78"/>
+  <g filter="url(#shadow)" font-family="Inter, Arial, sans-serif">
+    <rect x="672" y="128" width="252" height="84" rx="18" fill="#fff" stroke="#eadfd2"/>
+    <rect x="692" y="146" width="48" height="48" rx="14" fill="#f7e9da"/>
+    <path d="M710 159v22M699 170h22" stroke="#a75437" stroke-linecap="round" stroke-width="3"/>
+    <text x="758" y="160" fill="#9ba99f" font-size="11" font-weight="700" letter-spacing="2">TRIGGER</text>
+    <text x="758" y="184" fill="#263b30" font-size="18" font-weight="700">New request</text>
+    <rect x="860" y="146" width="44" height="48" rx="14" fill="#edf5ee"/>
+    <circle cx="882" cy="163" r="2" fill="#a6b9ac"/><circle cx="882" cy="171" r="2" fill="#a6b9ac"/><circle cx="882" cy="179" r="2" fill="#a6b9ac"/>
+    <rect x="861" y="255" width="262" height="84" rx="18" fill="#fff" stroke="#eadfd2"/>
+    <rect x="881" y="273" width="48" height="48" rx="14" fill="#f7e9da"/>
+    <path d="M896 290h18v13h-18zM900 286h10M899 308h12" fill="none" stroke="#a75437" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
+    <text x="947" y="287" fill="#9ba99f" font-size="11" font-weight="700" letter-spacing="2">AGENT</text>
+    <text x="947" y="311" fill="#263b30" font-size="18" font-weight="700">Review details</text>
+    <rect x="750" y="401" width="278" height="84" rx="18" fill="#fff" stroke="#dfb690" stroke-width="2"/>
+    <rect x="770" y="419" width="48" height="48" rx="14" fill="#edf3e8"/>
+    <path d="m785 443 8 8 13-17" fill="none" stroke="#39765e" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <text x="836" y="433" fill="#9ba99f" font-size="11" font-weight="700" letter-spacing="2">OUTCOME</text>
+    <text x="836" y="457" fill="#263b30" font-size="18" font-weight="700">Ready to send</text>
+  </g>
+</svg>
