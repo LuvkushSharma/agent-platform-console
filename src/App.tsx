@@ -252,6 +252,7 @@ export default function App() {
   async function inspectRun(workflowId: string, runId: string) {
     const detail = await request<{ id: string; workflow_id: string; status: string; started_at?: string; closed_at?: string; result?: { steps?: Array<{ node_id: string; type: string; branch?: string | null; input: unknown; output: unknown }> }; error?: string }>(`/workflows/${workflowId}/runs/${runId}`)
     setRuns(old => [detail, ...old.filter(run => run.id !== runId)])
+    setNotice('')
     setTab('Runs')
     setWorkflowView('library')
     setExpandedRunId(runId)
