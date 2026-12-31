@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BookOpen, Bot, Check, Database, FileText, KeyRound, Play, Workflow, Wrench } from 'lucide-react'
 
 const guides = [
@@ -14,10 +15,13 @@ function GuideVisual({ text, icon: Icon }: { text: string; icon: typeof Workflow
 }
 
 export default function LearnPage() {
+  const initialGuide = typeof window === 'undefined' ? '01' : window.location.hash.match(/^#guide-(\d{2})$/)?.[1] || '01'
+  const [selectedGuide, setSelectedGuide] = useState(initialGuide)
+  const active = guides.find(guide => guide.number === selectedGuide) || guides[0]
   return <div className="learn-page">
     <section className="learn-hero"><div><span className="eyebrow">NORTHSTAR FIELD GUIDE</span><h2>From first step to a working agent.</h2><p>Short, practical walkthroughs for building workflows, agents, knowledge, and reusable Skills. Start with one guide and follow along in your workspace.</p></div><div className="learn-hero-art"><span><BookOpen size={30}/></span><i/><i/><i/><b>BUILD WITH CONFIDENCE</b></div></section>
-    <nav className="learn-index" aria-label="Guide contents">{guides.map(g => <a key={g.number} href={`#guide-${g.number}`}><span>{g.number}</span>{g.title}</a>)}</nav>
-    <div className="guide-list">{guides.map(g => <article className="guide-card" id={`guide-${g.number}`} key={g.number}><div className="guide-copy"><span className="guide-number">{g.number} <i>·</i> NORTHSTAR BASICS</span><h3><g.icon size={23}/>{g.title}</h3><p>{g.intro}</p><ol>{g.steps.map(step => <li key={step}>{step}</li>)}</ol></div><GuideVisual text={g.visual} icon={g.icon}/></article>)}</div>
+    <nav className="learn-index" aria-label="Choose a guide"><span className="learn-index-label">MORE GUIDES</span>{guides.filter(g => g.number !== active.number).map(g => <button key={g.number} type="button" onClick={() => { setSelectedGuide(g.number); window.history.replaceState(null, '', `#guide-${g.number}`); window.setTimeout(() => document.getElementById(`guide-${g.number}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0) }}><span>{g.number}</span>{g.title}</button>)}</nav>
+    <div className="guide-list"><article className="guide-card" id={`guide-${active.number}`} key={active.number}><div className="guide-copy"><span className="guide-number">{active.number} <i>·</i> NORTHSTAR BASICS</span><h3><active.icon size={23}/>{active.title}</h3><p>{active.intro}</p><ol>{active.steps.map(step => <li key={step}>{step}</li>)}</ol></div><GuideVisual text={active.visual} icon={active.icon}/></article></div>
     <section className="learn-note"><FileText size={19}/><p><strong>Keep your first build small.</strong> Try one workflow with a trigger, one agent or knowledge step, and a clear result. Add more steps after you can explain what each one does.</p><Play size={17}/></section>
   </div>
 }
