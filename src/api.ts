@@ -127,4 +127,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ target_status }),
     }),
+  delete: (token: string, workflowId: string) =>
+    call<void>(`/api/v1/workflows/${workflowId}`, token, { method: 'DELETE' }),
 }

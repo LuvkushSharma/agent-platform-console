@@ -727,6 +727,116 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .agents-page .tool-choice input { accent-color:#a45136; }
 .agents-page .tool-choice em { color:#805a39; }
 .agents-page .badge.active { color:#805a39; background:#f5eadb; }
+
+/* Keep workspace accents inside the Northstar brown and cream palette. */
+.dot.online { background: #b86d48; }
+.token-kept, .service-state.ready { color: #805a39; }
+.auth-details > div { border-color: #ead9c6; background: #fffdf9; }
+.auth-details small, .auth-details p { color: #8b7560; }
+.auth-details strong { color: #493a2e; }
+.badge.active, .card-status.active, .service-pill.ready, .badge.succeeded { color: #805a39; background: #f5eadb; }
+.operation-mark.succeeded { color: #805a39; background: #f5eadb; }
+.service-pill.ready > span { animation: none; }
+.scope-lock, .temporal-link, .restore-version, .event-ok { color: #805a39; }
+.step-symbol.custom_code, .landing-detail-icon.agent { color: #805a39; background: #f5eadb; }
+.memory-page .scope-lock, .memory-page .memory-result p { color: #5b4737; }
+.memory-page .memory-type, .memory-page .memory-type.semantic, .memory-page .memory-type.procedural { color: #805a39; background: #f5eadb; }
+.memory-page .memory-hint { border-color: #ead9c6; background: #fbf5ed; color: #765b45; }
+.memory-page .memory-hint svg { color: #a45136; }
+.memory-page .type-filters label { border-color: #ead9c6; background: #fffaf4; }
+.memory-page .type-filters input { accent-color: #a45136; }
+.memory-page .search-empty { border-color: #e5d6c6; background: #fffcf7; color: #8b7560; }
+.memory-page .operation-mark.succeeded { color: #805a39; background: #f5eadb; }
+.memory-page .badge.succeeded { color: #805a39; background: #f5eadb; }
+.gateway-tool-grid .gateway-tool-card, .gateway-catalog .gateway-tool-card { border-color: #ead9c6; background: linear-gradient(150deg, #fffdf9, #fbf5ed); }
+.gateway-tool-card h3, .gateway-how strong { color: #684831; }
+.gateway-tool-card p, .gateway-tool-card code, .gateway-footnote, .gateway-how p { color: #8b7560; }
+.gateway-tool-card code { background: #f5eadb; }
+.gateway-how { border-color: #ead9c6; background: #fbf5ed; }
+.gateway-how-icon { background: #f5eadb; color: #a45136; }
+.custom-tool-form { border-color: #ead9c6; background: #fbf5ed; }
+.custom-tool-fields > label, .tool-auth-config > strong, .tool-auth-config label { color: #765b45; }
+.tool-auth-config { border-color: #ead9c6; }
+.tool-auth-config > p, .custom-tool-fields label small, .custom-tool-actions > span { color: #8b7560; }
+.service-card, .service-card.ready { border-color: #ead9c6; }
+.service-icon, .config-guide-icon { color: #a45136; background: #f5eadb; }
+.service-card > small, .service-state { color: #8b7560; }
+.config-guide code { color: #805a39; }
+.env-list code { border-color: #ead9c6; background: #fbf5ed; color: #765b45; }
+.knowledge-health.ready, .knowledge-health.setup {
+  border-color: #ead9c6;
+  background: #fbf5ed;
+}
+.knowledge-health.ready strong, .knowledge-health.setup strong { color: #684831; }
+.knowledge-health.ready small, .knowledge-health.setup small { color: #8b7560; }
+.knowledge-health-dot { background: #b86d48; box-shadow: 0 0 0 5px #f5eadb; }
+.upload-dropzone { border-color: #d8b99e; background: #fbf5ed; color: #684831; }
+.upload-dropzone:hover { border-color: #b8794e; background: #f8eee2; }
+.upload-dropzone small { color: #8b7560; }
+.upload-drop-icon { color: #a45136; background: #f5eadb; }
+.upload-browse { border-color: #e7cbb5; color: #a45136; background: #fffaf4; }
+.agents-page .runtime-note, .agents-page .agent-run-box { border-color: #ead9c6; background: #fbf5ed; }
+.agent-tool-picker { border-color: #ead9c6; background: linear-gradient(145deg, #fffdf9, #fbf5ed); }
+.tool-picker-head strong, .agents-page .tool-choice em { color: #805a39; }
+.tool-picker-head small, .tool-choice small, .tool-loading { color: #8b7560; }
+.tool-choice { border-color: #ead9c6; background: #fffaf4; }
+.tool-choice strong { color: #493a2e; }
+.tool-loading, .text-button:hover { background: #f8eee2; }
+.text-button { color: #a45136; }
+.select-trigger { border-color: #ead9c6; background: linear-gradient(180deg, #fffdf9, #fbf5ed); color: #5b4737; }
+.select-trigger[aria-expanded="true"] { border-color: #d8b99e; box-shadow: 0 0 0 3px #f5eadb; }
+.select-trigger svg { color: #8b7560; }
+.select-option:hover, .select-option.focused { background: #fbf5ed; }
+.select-option[aria-selected="true"], .select-option svg { color: #a45136; }
+.select-menu { border-color: #ead9c6; }
+.select-option { color: #765b45; }
+.agent-run-box { border-color: #ead9c6; background: #fbf5ed; }
+.agent-run-box label { color: #765b45; }
+.agents-page .tool-choice { border-color: #ead9c6; background: #fffaf4; }
+.agents-page .tool-choice input { accent-color: #a45136; }
+.agents-page .tool-choice em { color: #805a39; }
+.workflow-card { border-color: #ead9c6; }
+.workflow-card:hover { border-color: #d8b99e; }
+.workflow-card .card-symbol { color: #a45136; background: #f5eadb; }
+.workflow-card-actions { display: flex; align-items: center; gap: 7px; }
+.workflow-card-actions .edit-workflow { flex: 1; }
+.delete-workflow { padding: 7px 9px; border-color: #ead9c6; background: #fffaf4; color: #8d6047; font-size: 11px; }
+.delete-workflow:hover { border-color: #d8b99e; background: #f8eee2; color: #91442f; }
+.delete-workflow:disabled { opacity: .55; }
+
+/* Let the section icons move on their own and respond to hover. */
+.hero-icon { transform-origin: center; animation: hero-icon-float 4s ease-in-out infinite; }
+.service-card:hover .service-icon svg,
+.workflow-card:hover .card-symbol svg,
+.agent-card:hover .agent-avatar svg { animation: icon-wiggle .55s ease-in-out; }
+.service-icon svg, .workflow-card .card-symbol svg, .agent-avatar svg { transform-origin: center; }
+@keyframes hero-icon-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(4deg); }
+}
+@keyframes icon-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-12deg) scale(1.08); }
+  65% { transform: rotate(9deg) scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-icon { animation: none; }
+  .service-card:hover .service-icon svg,
+  .workflow-card:hover .card-symbol svg,
+  .agent-card:hover .agent-avatar svg { animation: none; }
+}
+
+.knowledge-search-controls { display: flex; align-items: end; gap: 12px; margin-top: 14px; }
+.knowledge-search-controls label { width: 150px; margin: 0; color: #765b45; }
+.knowledge-search-controls input { margin-top: 6px; }
+.knowledge-search-controls > small { padding-bottom: 12px; color: #8b7560; font-size: 10px; }
+.knowledge-page .search-result > small { color: #805a39; }
+.knowledge-page .search-result > strong { color: #493a2e; }
+@media (max-width: 650px) {
+  .knowledge-search-controls { align-items: stretch; flex-direction: column; gap: 5px; }
+  .knowledge-search-controls label { width: 100%; }
+  .knowledge-search-controls > small { padding-bottom: 0; }
+}
 @media (max-width: 620px) {
   .memory-page .memory-result { gap: 10px 12px; padding: 14px; }
   .memory-page .memory-result-head { grid-column: 1 / -1; }
