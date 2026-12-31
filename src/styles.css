@@ -799,7 +799,9 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .workflow-card:hover { border-color: #d8b99e; }
 .workflow-card .card-symbol { color: #a45136; background: #f5eadb; }
 .workflow-card-actions { display: flex; align-items: center; gap: 7px; }
-.workflow-card-actions .edit-workflow { flex: 1; }
+.workflow-card .card-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.workflow-card-actions .edit-workflow { flex: none; white-space: nowrap; }
+.workflow-card-actions button { white-space: nowrap; }
 .delete-workflow { padding: 7px 9px; border-color: #ead9c6; background: #fffaf4; color: #8d6047; font-size: 11px; }
 .delete-workflow:hover { border-color: #d8b99e; background: #f8eee2; color: #91442f; }
 .delete-workflow:disabled { opacity: .55; }
@@ -848,3 +850,15 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   }
   .agent-run-scope { grid-template-columns:1fr; }
 }
+
+/* Keep workspace feedback compact, and use the workspace palette for library marks. */
+.notice { position: fixed; z-index: 25; right: 24px; bottom: 24px; width: min(440px, calc(100vw - 32px)); margin: 0; padding: 14px 16px; border: 1px solid #ead7c0; border-radius: 14px; box-shadow: 0 16px 44px #49301c1c; }
+.document-mark { background: #f5eadb; color: #a45136; }
+.document-count { background: #f5eadb; color: #805a39; }
+.confirm-backdrop { z-index: 30; }
+.confirm-dialog { width: min(480px, 100%); }
+.confirm-dialog h2 { margin: 10px 0 8px; }
+.confirm-dialog p { margin: 0; line-height: 1.6; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.confirm-actions .danger { background: #a45136; border-color: #a45136; color: #fff; }
+@media(max-width:650px) { .workflow-card .card-foot { grid-template-columns: 1fr; } .workflow-card-actions { justify-content: flex-end; } .notice { right: 16px; bottom: 16px; } }

@@ -59,14 +59,19 @@ export const googleLogin = (credential: string) =>
 export const currentUser = (token: string) => call<AuthUser>('/api/v1/auth/me', token)
 
 export async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${baseUrl}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers,
-    },
-  })
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    })
+  } catch {
+    throw new Error(`Could not reach the Platform API at ${baseUrl}. Check that the service is running and reachable.`)
+  }
   if (!response.ok) {
     let detail = `Request failed (${response.status})`
     try {
