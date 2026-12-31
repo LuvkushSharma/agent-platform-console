@@ -1,13 +1,26 @@
-import { Activity, ArrowRight, Bot, Database, FileText, Layers, Plug, Workflow } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Activity, ArrowRight, Bot, Check, Database, FileText, Layers, Pause, Play, Plug, Workflow } from 'lucide-react'
 
-export default function AboutPage({ onWorkflows }: { onWorkflows?: () => void }) {
+export default function AboutPage({ onWorkflows, onLearn }: { onWorkflows?: () => void; onLearn?: () => void }) {
+  const [playing, setPlaying] = useState(true)
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => setStep(current => (current + 1) % 4), 2100)
+    return () => window.clearInterval(timer)
+  }, [playing])
   return <section className="about-page page-stack">
     <header className="about-hero">
       <span className="eyebrow">ABOUT NORTHSTAR</span>
       <h2>Build a system that knows what to do next.</h2>
       <p>Create workflows that connect triggers, agents, tools, and your knowledge base. Then inspect each run to see what happened and what came back.</p>
       {onWorkflows && <button className="primary" onClick={onWorkflows}>Explore workflows <ArrowRight size={16}/></button>}
+      {onLearn && <button className="about-learn-button" onClick={onLearn}>Open beginner guide <FileText size={16}/></button>}
     </header>
+    <section className={`about-watch ${playing ? 'is-playing' : 'is-paused'}`} aria-label="Animated Northstar product walkthrough">
+      <div className="about-watch-copy"><span className="eyebrow">NORTHSTAR IN ACTION</span><h3>A workflow moves context into useful work.</h3><p>Follow a request as it passes through a trigger, an agent, a knowledge search, and a recorded result.</p><div className="about-watch-actions"><button className="primary" onClick={() => setPlaying(value => !value)}>{playing ? <Pause size={16}/> : <Play size={16}/>} {playing ? 'Pause walkthrough' : 'Play walkthrough'}</button><small>{playing ? 'Playing the product walkthrough' : 'Walkthrough paused'}</small></div></div>
+      <div className="about-watch-screen"><div className="about-watch-screen-head"><span><i/> Northstar workflow</span><small>Interactive preview · 00:30</small></div><div className="about-watch-path">{[{title:'Request',icon:Workflow},{title:'Agent',icon:Bot},{title:'Knowledge',icon:Database},{title:'Result',icon:Check}].map((item,index)=><div className="about-watch-step-wrap" key={item.title}><article className={step===index?'active':''}><span><item.icon size={18}/></span><small>STEP 0{index+1}</small><strong>{item.title}</strong></article>{index<3&&<i className={step>index?'passed':''}/>}</div>)}</div><div className="about-watch-progress"><i style={{transform:`scaleX(${(step+1)/4})`}}/></div></div>
+    </section>
     <section className="about-flow-section">
       <div className="about-section-heading"><span className="eyebrow">HOW IT COMES TOGETHER</span><h3>From incoming request to finished work</h3><p>Each part has a clear role, and the path stays visible.</p></div>
       <div className="about-flow" aria-label="Workflow connects a trigger, agent, knowledge base, tools, and a run result">
