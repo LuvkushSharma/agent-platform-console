@@ -73,7 +73,7 @@ export default function GatewayPage({ token, onNotice = () => {} }: Props) {
   useEffect(() => { void refresh() }, [token])
 
   return <div className="page-stack gateway-page">
-    <section className="page-intro-card"><div><span className="eyebrow">TOOL ACCESS</span><h2>Gateway</h2><p>One controlled place where agents discover and request approved tools. Choose tools on each agent profile; credentials stay on the server.</p></div><span className="intro-icon"><Plug size={27}/></span></section>
+    <section className="page-intro-card"><div><span className="eyebrow">TOOL ACCESS</span><h2>Agent tool access</h2><p>One controlled place where agents discover and request approved tools. Choose tools on each agent profile; credentials stay on the server.</p></div><span className="intro-icon"><Plug size={27}/></span></section>
     {error && <div className="connection-error" role="alert"><CircleAlert size={17}/>{error}</div>}
     <section className="panel gateway-catalog">
       <div className="section-heading"><div><span className="eyebrow">AVAILABLE ACTIONS</span><h2>Tool catalog</h2><p>Built-in tools and your custom API tools. Choose ready tools from any agent profile.</p></div><div className="gateway-actions"><button className="secondary-button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={16}/>{loading ? 'Refreshing…' : 'Refresh'}</button><button className="primary" onClick={() => { setShowForm(value => !value); setError('') }} disabled={!token}>{showForm ? <X size={16}/> : <Plus size={16}/>} {showForm ? 'Close' : 'Add custom tool'}</button></div></div>
