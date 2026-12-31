@@ -60,17 +60,23 @@ export const currentUser = (token: string) => call<AuthUser>('/api/v1/auth/me', 
 
 export async function call<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
   let response: Response
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 20000)
   try {
     response = await fetch(`${baseUrl}${path}`, {
       ...init,
+      signal: controller.signal,
       headers: {
         Authorization: `Bearer ${token}`,
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...init.headers,
       },
     })
-  } catch {
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('The Platform API took too long to respond. Check the service and try again.')
     throw new Error(`Could not reach the Platform API at ${baseUrl}. Check that the service is running and reachable.`)
+  } finally {
+    window.clearTimeout(timeout)
   }
   if (!response.ok) {
     let detail = `Request failed (${response.status})`
