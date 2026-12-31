@@ -1035,3 +1035,17 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 @keyframes usageLiveCard { 0%,100% { border-color: #d9c7b4; } 50% { border-color: #b897d1; } }
 @keyframes usageDetailsOpen { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .usage-page *, .usage-page *::before, .usage-page *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* Give the execution trace a clear reading order instead of squeezing it beside an empty list. */
+.runs-workspace { grid-template-columns: minmax(230px, .36fr) minmax(0, 1.64fr); }
+.run-list { min-height: 84px; align-content: start; }
+.run-list .usage-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 14px; }
+.run-list .usage-empty .text-action { padding: 4px 8px; }
+.execution-path-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 0; color: #55483d; font-size: 12px; font-weight: 700; }
+.execution-path-heading small { color: #958779; font-size: 11px; font-weight: 500; }
+.execution-path { min-width: 0; padding-bottom: 14px; scrollbar-width: thin; scrollbar-color: #d5bda6 #f5efe7; }
+.execution-path::-webkit-scrollbar { height: 9px; }
+.execution-path::-webkit-scrollbar-track { border-radius: 99px; background: #f5efe7; }
+.execution-path::-webkit-scrollbar-thumb { border: 2px solid #f5efe7; border-radius: 99px; background: #d5bda6; }
+.run-detail-panel { overflow: hidden; }
+@media(max-width:1000px) { .runs-workspace { grid-template-columns: minmax(0,1fr); }.run-list { max-height: 230px; overflow: auto; } }
