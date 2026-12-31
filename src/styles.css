@@ -952,3 +952,13 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .session-restore-shell p { margin: 0; font-size: 13px; }
 @keyframes restore-spin { to { transform: rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .restore-spinner { animation:none; } }
+.workflow-toolbar > button:not(.magic) { flex: 0 0 auto; width: auto; min-width: 112px; white-space: nowrap; }
+.workflow-toolbar > .magic { flex: 0 0 auto; width: auto; white-space: nowrap; }
+.workflow-run-settings { display: grid; gap: 10px; margin: 18px 0; padding: 16px; border: 1px solid #eadfd4; border-radius: 12px; background: #fcfaf6; }
+.workflow-run-settings h3, .workflow-run-settings p { margin: 0; }
+.workflow-run-settings h3 { font-size: 17px; }
+.workflow-run-settings p { color: #766d63; font-size: 13px; line-height: 1.5; }
+.workflow-run-settings label { display: grid; gap: 5px; font-size: 13px; }
+.workflow-run-settings label small { color: #84776b; font-weight: 400; }
+.workflow-run-settings input { min-height: 42px; font-size: 14px; }
+@media(max-width:650px) { .workflow-toolbar > button:not(.magic), .workflow-toolbar > .magic { flex: 1 1 100%; width: 100%; } }
