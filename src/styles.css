@@ -862,3 +862,42 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .confirm-actions .danger { background: #a45136; border-color: #a45136; color: #fff; }
 @media(max-width:650px) { .workflow-card .card-foot { grid-template-columns: 1fr; } .workflow-card-actions { justify-content: flex-end; } .notice { right: 16px; bottom: 16px; } }
+
+/* Give agent profiles the same roomy library treatment as workflows. */
+.agents-view-heading { display: flex; align-items: center; gap: 20px; }
+.agents-view-heading > button { flex: none; }
+.agents-view-heading h2 { margin: 4px 0 0; font-size: 30px; }
+.agent-library { padding: 30px; }
+.agent-library .library-heading { align-items: center; margin-bottom: 24px; }
+.agent-library .library-heading h2 { margin: 5px 0; font-size: 27px; }
+.agent-library .library-heading p { margin: 5px 0 0; }
+.agent-library .library-heading > .primary { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.agent-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr)); gap: 18px; }
+.agents-page .agent-card { min-height: 245px; display: flex; flex-direction: column; gap: 0; padding: 24px; border-radius: 18px; }
+.agents-page .agent-card-head { display: flex; justify-content: space-between; align-items: center; }
+.agents-page .agent-card .agent-avatar { width: 48px; height: 48px; border-radius: 15px; }
+.agents-page .agent-card h3 { margin: 20px 0 6px; font-size: 20px; letter-spacing: -.35px; }
+.agents-page .agent-card > p { min-height: 44px; margin: 0 0 14px; font-size: 14px; line-height: 1.55; }
+.agents-page .agent-card .agent-meta-tags { gap: 7px; margin: auto 0 19px; }
+.agents-page .agent-card .agent-meta-tags span { padding: 6px 9px; border-radius: 9px; background: #f5eadb; color: #805a39; font-size: 11px; text-transform: none; }
+.agent-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 15px; border-top: 1px solid #eee3d8; }
+.agent-card-footer > div { display: flex; align-items: center; gap: 8px; }
+.agent-card-footer button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 12px; white-space: nowrap; }
+.agent-card-footer .primary { background: #a45136; color: white; border-color: #a45136; }
+.agent-card-footer .danger-icon { color: #a45136; }
+.agents-page .agent-editor { width: min(100%, 1120px); margin: 0 auto; padding: 32px; }
+.agents-page .agent-editor > label { margin: 18px 0; }
+.agents-page .agent-editor textarea { min-height: 220px; }
+.agent-editor-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.agent-runner-panel { width: min(100%, 1120px); margin: 0 auto; padding: 32px; }
+.agent-runner-panel > p { font-size: 16px; }
+.agent-runner-panel .agent-run-box { grid-template-columns: 1fr; gap: 14px; margin-top: 22px; padding: 22px; }
+.agent-runner-panel .agent-run-box textarea { min-height: 150px; font-size: 14px; }
+.agent-runner-panel .agent-run-box label { grid-column: auto; font-size: 13px; }
+.agent-runner-panel .agent-run-box button { width: max-content; min-width: 180px; height: 46px; font-size: 14px; }
+.agent-runner-panel .agent-run-scope { gap: 14px; }
+.agent-runner-panel .agent-run-scope label { font-size: 12px; }
+.agent-runner-panel .agent-run-scope input { min-height: 42px; font-size: 13px; }
+.agent-runner-panel .agent-run-result { margin-top: 18px; padding: 18px; }
+.agent-runner-panel .agent-run-result summary { font-size: 13px; }
+@media(max-width:700px) { .agent-library { padding: 20px; } .agent-library .library-heading { align-items: flex-start; flex-direction: column; } .agents-page .agent-editor,.agent-runner-panel { padding: 20px; } .agent-card-footer { align-items: stretch; flex-direction: column; } .agent-card-footer > div { flex-wrap: wrap; } .agent-card-footer > button { width: 100%; } .agents-view-heading { align-items: flex-start; flex-direction: column; gap: 12px; } }
