@@ -885,7 +885,10 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .agent-card-footer button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 12px; white-space: nowrap; }
 .agent-card-footer .primary { background: #a45136; color: white; border-color: #a45136; }
 .agent-card-footer .danger-icon { color: #a45136; }
-.agents-page .agent-editor { width: min(100%, 1120px); margin: 0 auto; padding: 32px; }
+.agents-page .agents-view-heading, .agents-page .agent-editor { width: min(100%, 1360px); margin-inline: auto; }
+.agents-page .agents-view-heading { justify-content: space-between; }
+.agents-page .agents-view-heading > div { order: -1; }
+.agents-page .agent-editor { padding: 32px; }
 .agents-page .agent-editor > label { margin: 18px 0; }
 .agents-page .agent-editor textarea { min-height: 220px; }
 .agent-editor-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
