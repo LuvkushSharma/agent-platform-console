@@ -201,7 +201,8 @@ export default function App() {
     if (connectionsResult.status === 'fulfilled') setConnections(connectionsResult.value as Record<string, unknown>)
     if (actionsResult.status === 'fulfilled') setActionCatalog(actionsResult.value as ActionInfo[])
     if (agentsResult.status === 'fulfilled') setAgentsForWorkflows(agentsResult.value as Item[])
-    setNotice(rowsResult.status === 'rejected' ? `${workspaceNotice} Workflow service is unavailable; workflow features will reconnect when it is running.` : workspaceNotice)
+    if (rowsResult.status === 'rejected') setNotice(`${workspaceNotice ? `${workspaceNotice} ` : ''}Workflow service is unavailable; workflow features will reconnect when it is running.`)
+    else if (workspaceNotice) setNotice(workspaceNotice)
   }
   async function finishSession(session: LoginResponse, workspaceNotice: string) {
     await restoreSession(session.access_token, workspaceNotice, true)
@@ -209,7 +210,7 @@ export default function App() {
   useEffect(() => {
     const savedToken = sessionStorage.getItem('northstar.session_token')
     if (!savedToken) { setSessionRestoring(false); return }
-    void restoreSession(savedToken, 'Your workspace session was restored.').catch(() => {
+    void restoreSession(savedToken, '').catch(() => {
       sessionStorage.removeItem('northstar.session_token')
       signOut()
     }).finally(() => setSessionRestoring(false))
