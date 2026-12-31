@@ -1,6 +1,20 @@
-# Northstar Studio Console
+# Northstar Studio Console — AI Agent and Workflow Builder
 
-The React/TypeScript application for Northstar's local-first agent and workflow workspace. The browser talks only to the customer-facing Agent Platform API; model and Agentic Memory credentials stay on backend services. Workspace owners can configure Pinecone or Qdrant in Settings; their keys are encrypted and never returned to the browser.
+![Northstar Studio visual workflow builder for AI agents, knowledge, and automation](public/northstar-share.svg)
+
+**Northstar Studio Console** is the React and TypeScript web app for building AI agents and durable workflow automations. Design workflows visually, give agents approved tools and private knowledge, then inspect runs and step-by-step results in one workspace.
+
+The browser sends authenticated requests only to the customer-facing [Agent Platform API](https://github.com/LuvkushSharma/agent-platform). Provider credentials and internal service tokens stay on the backend.
+
+[Agent Platform API](https://github.com/LuvkushSharma/agent-platform) · [Workflow Management Service](https://github.com/LuvkushSharma/workflow-management-service) · [Agentic Memory](https://github.com/LuvkushSharma/agentic-memory)
+
+## What you can build
+
+- Visual, versioned workflows with triggers, conditions, transformations, child workflows, agents, model calls, HTTP actions, and run inspection.
+- Specialist AI agents with explicit tool permissions, reusable Skills, and optional long-term memory.
+- A tenant-scoped knowledge base that indexes text, Markdown, and CSV and returns source passages.
+- Custom Gateway tools with JSON Schema inputs and backend-managed credentials.
+- Durable workflow runs and schedules backed by Temporal.
 
 ## Product areas
 
@@ -24,17 +38,17 @@ flowchart LR
   Worker --> A
   A --> Q[Selected knowledge database<br/>Pinecone or Qdrant]
   A --> M[Agentic Memory API :8002]
-  M --> MDB[(Memory database · SQLite or PostgreSQL/pgvector)]
+  M --> MDB[(Memory records · SQLite or MongoDB Atlas)]
   MemoryWorker[Memory extraction worker] --> MDB
   MemoryWorker --> Providers[Model and embedding APIs]
   A --> Providers
 ```
 
-The platform API resolves tenant identity and orchestrates internal calls. Knowledge uses a provider adapter selected per workspace; Agentic Memory keeps memory vectors with its own database. `workflow-management-service` and `agentic-memory` are not browser-facing services.
+The platform API resolves tenant identity and orchestrates internal calls. Knowledge uses a provider adapter selected per workspace; Agentic Memory stores records in SQLite locally or MongoDB Atlas when hosted, and uses Pinecone for hosted semantic vectors. `workflow-management-service` and `agentic-memory` are not browser-facing services.
 
 ## Run locally
 
-Start Temporal, the workflow API and worker, Agentic Memory API and worker, and Agent Platform first. Then choose and connect a knowledge database under Settings. See [Agent Platform's setup and architecture](../agent-platform/README.md) for the complete local sequence and environment variables.
+Start Temporal, the workflow API and worker, Agentic Memory API and worker, and Agent Platform first. Then choose and connect a knowledge database under Settings. See the [Agent Platform setup guide](https://github.com/LuvkushSharma/agent-platform#local-setup) for the complete local sequence and environment variables.
 
 ```bash
 npm install
