@@ -1363,7 +1363,36 @@ nav button.active { color: #bd5c3b; background: #f8e9da; }
   .public-footer { grid-template-columns: 1fr; }
   .public-footer nav { grid-column: 1; grid-row: auto; flex-wrap: wrap; }
 }
-@media(prefers-reduced-motion:reduce) { .landing-detail-grid .detail-line::after { animation: none; } }
+.public-footer { position: relative; display: block; overflow: hidden; padding: 0 clamp(22px,6vw,92px); isolation: isolate; }
+.public-footer::before { position: absolute; z-index: -1; top: -260px; right: -5%; width: min(76vw,1100px); height: 650px; border-radius: 50%; background: radial-gradient(ellipse,#d9784c26 0,transparent 68%); content: ''; animation: footer-ambient 16s ease-in-out infinite alternate; pointer-events: none; }
+.public-footer-cta { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 18px 40px; min-height: 250px; padding: clamp(36px,5vw,68px) 0; border-bottom: 1px solid #ffffff24; }
+.public-footer-cta > div:first-child { max-width: 720px; }
+.public-footer-cta .eyebrow { color: #e4a077; }
+.public-footer-cta h2 { margin: 10px 0 8px; color: #fff4e7; font-size: clamp(30px,4.2vw,52px); line-height: 1.05; letter-spacing: -.045em; }
+.public-footer-cta p { max-width: 620px; margin: 0; color: #c6b8b1; font-size: 16px; }
+.public-footer-cta > button { grid-column: 2; grid-row: 1; min-height: 52px; padding: 13px 19px; box-shadow: 0 12px 30px #d9784c35; }
+.footer-flow { grid-column: 2; grid-row: 2; display: flex; align-items: center; justify-content: flex-end; gap: 0; padding-right: 5px; }
+.footer-flow span { width: 13px; height: 13px; border: 2px solid #e9ad82; border-radius: 50%; background: #30262a; box-shadow: 0 0 0 5px #d9784c14; animation: footer-node 2.2s ease-in-out infinite; }
+.footer-flow span:nth-of-type(2) { animation-delay: .45s; }.footer-flow span:nth-of-type(3) { animation-delay: .9s; }.footer-flow span:nth-of-type(4) { animation-delay: 1.35s; }
+.footer-flow i { width: clamp(24px,4vw,58px); height: 1px; background: linear-gradient(90deg,#e9ad82aa,#d9784c55); }
+.public-footer-main { display: grid; grid-template-columns: minmax(0,2fr) minmax(130px,.75fr) minmax(130px,.75fr) minmax(180px,auto); align-items: start; gap: 34px; padding: 36px 0 32px; }
+.public-footer-brand-block { display: grid; justify-items: start; gap: 12px; }
+.public-footer-brand { grid-column: auto; }
+.public-footer-brand-block > p { margin: 0; color: #c6b8b1; font-size: 14px; }
+.public-footer-brand-block > small { margin-top: 12px; color: #a99a91; font-size: 11px; }
+.public-footer nav.public-footer-column { display: grid; align-content: start; gap: 12px; }
+.public-footer-column > strong { margin-bottom: 3px; color: #fff4e7; font-size: 13px; }
+.public-footer-column a { width: max-content; padding: 0; color: #c6b8b1; font-size: 13px; font-weight: 500; text-decoration: none; transition: color .18s ease,transform .18s ease; }
+.public-footer-column a:hover { color: #f4b58b; transform: translateX(3px); }
+.public-footer-signin { display: grid; justify-items: start; gap: 12px; }
+.public-footer-signin > small { color: #c6b8b1; font-size: 12px; }
+.public-footer-signin button { color: #f4e7dc; border-color: #ffffff35; background: #ffffff0b; }
+.public-footer-signin button:hover { border-color: #e4a077; background: #ffffff15; }
+@keyframes footer-ambient { from { transform: translate3d(4%,0,0) scale(.9); opacity: .5; } to { transform: translate3d(-5%,28px,0) scale(1.12); opacity: 1; } }
+@keyframes footer-node { 0%,100% { transform: scale(.88); box-shadow: 0 0 0 4px #d9784c12; } 50% { transform: scale(1.12); box-shadow: 0 0 0 8px #d9784c20,0 0 16px #d9784c66; } }
+@media(max-width:900px) { .public-footer-main { grid-template-columns: minmax(0,1fr) 1fr 1fr; }.public-footer-signin { grid-column: 1 / -1; } }
+@media(max-width:600px) { .public-footer-cta { grid-template-columns: 1fr; min-height: 0; }.public-footer-cta > button,.footer-flow { grid-column: 1; grid-row: auto; justify-self: start; }.footer-flow { justify-self: stretch; justify-content: flex-start; }.public-footer-main { grid-template-columns: 1fr 1fr; gap: 28px 20px; }.public-footer-brand-block,.public-footer-signin { grid-column: 1 / -1; } }
+@media(prefers-reduced-motion:reduce) { .landing-detail-grid .detail-line::after,.public-footer::before,.footer-flow span { animation: none; } }
 
 /* Full-bleed landing experience with readable copy above the animated canvas. */
 .signed-out-card {
