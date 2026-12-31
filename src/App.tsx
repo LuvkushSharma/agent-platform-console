@@ -133,6 +133,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
   const [user, setUser] = useState<AuthUser | null>(null)
   const [connected, setConnected] = useState(false)
+  const [sessionRestoring, setSessionRestoring] = useState(true)
   const [showConnection, setShowConnection] = useState(false)
   const [connectionError, setConnectionError] = useState('')
   const [notice, setNotice] = useState('')
@@ -207,11 +208,11 @@ export default function App() {
   }
   useEffect(() => {
     const savedToken = sessionStorage.getItem('northstar.session_token')
-    if (!savedToken) return
+    if (!savedToken) { setSessionRestoring(false); return }
     void restoreSession(savedToken, 'Your workspace session was restored.').catch(() => {
       sessionStorage.removeItem('northstar.session_token')
       signOut()
-    })
+    }).finally(() => setSessionRestoring(false))
   }, [])
   async function connect() {
     setBusy(true)
@@ -311,7 +312,7 @@ export default function App() {
     { title: 'AI & agents', detail: 'Add reasoning', ids: ['agent', 'llm'] },
     { title: 'Integrations', detail: 'Connect services', ids: ['http', 'custom_code'] },
   ].map(group => ({ ...group, actions: group.ids.map(id => paletteActions.find(action => action.id === id)).filter((action): action is ActionInfo => !!action) }))
-  return <>{connected ? <div className={`app-shell ${tab === 'Workflows' ? 'workflow-mode' : ''}`}>
+  return <>{sessionRestoring ? <main className="session-restore-shell" aria-busy="true"><span className="restore-mark"><Sparkles size={24}/></span><span className="restore-spinner"/><p>Restoring your workspace…</p></main> : connected ? <div className={`app-shell ${tab === 'Workflows' ? 'workflow-mode' : ''}`}>
     <aside className="sidebar"><div className="brand"><span><Sparkles /></span>northstar<small>STUDIO</small></div><div className="workspace"><span className="avatar">LS</span><div><strong>Your workspace</strong><small>Build something remarkable</small></div></div><span className="nav-caption">WORKSPACE</span><nav>{tabs.map(t => <button key={t.name} className={tab === t.name ? 'active' : ''} onClick={() => void navigate(t.name)}><t.icon size={20} />{t.name}{t.name === 'Workflows' && workflows.length > 0 && <small>{workflows.length}</small>}</button>)}</nav><div className="sidebar-foot"><span className={`dot ${connected ? 'online' : ''}`} />{connected ? 'Workspace connected' : 'Connect to get started'}<p>Ideas become actions.</p></div></aside>
     <main><header className="topbar"><span>{tab === 'Workflows' ? <button className="back-workspace" onClick={() => workflowView !== 'library' ? setWorkflowView('library') : setTab('Agents')}>{workflowView === 'builder' ? '← All workflows' : workflowView === 'actions' ? '← Workflows' : '← Workspace'}</button> : <>Workspace <span className="slash">/</span> {tab}</>}</span><div>{user && <span className="signed-in-user">{user.email}</span>}<button className="connect-trigger" onClick={signOut}>Sign out</button><span className="environment">LOCAL WORKSPACE</span><span className="avatar">{user?.email?.slice(0, 2).toUpperCase() || 'LS'}</span></div></header><div className="content"><div className="page-title"><div><span className="eyebrow">{tab === 'Workflows' ? 'WORKFLOW STUDIO' : 'YOUR AUTOMATION WORKSPACE'}</span><h1>{tab === 'Workflows' ? (workflowView === 'builder' ? (selected?.name || 'Workflow builder') : workflowView === 'actions' ? 'Action catalog' : 'Workflow studio') : tab}</h1><p>{tab === 'Workflows' ? 'Design steps, inspect every run and manage schedules in one focused workspace.' : 'Configure, explore and manage your workspace.'}</p></div>{label && <label.icon className="hero-icon" size={42} />}</div>
       {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={17} /></button></div>}

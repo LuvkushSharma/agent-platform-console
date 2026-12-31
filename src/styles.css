@@ -901,3 +901,9 @@ button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .agent-runner-panel .agent-run-result { margin-top: 18px; padding: 18px; }
 .agent-runner-panel .agent-run-result summary { font-size: 13px; }
 @media(max-width:700px) { .agent-library { padding: 20px; } .agent-library .library-heading { align-items: flex-start; flex-direction: column; } .agents-page .agent-editor,.agent-runner-panel { padding: 20px; } .agent-card-footer { align-items: stretch; flex-direction: column; } .agent-card-footer > div { flex-wrap: wrap; } .agent-card-footer > button { width: 100%; } .agents-view-heading { align-items: flex-start; flex-direction: column; gap: 12px; } }
+.session-restore-shell { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; margin: 0; background: #faf6ef; color: #80624d; }
+.restore-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: #f3e5d6; color: #a45136; }
+.restore-spinner { width: 20px; height: 20px; border: 2px solid #ead9c6; border-top-color: #a45136; border-radius: 50%; animation: restore-spin .8s linear infinite; }
+.session-restore-shell p { margin: 0; font-size: 13px; }
+@keyframes restore-spin { to { transform: rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .restore-spinner { animation:none; } }
