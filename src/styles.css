@@ -1331,6 +1331,7 @@ nav button.active { color: #bd5c3b; background: #f8e9da; }
 .learn-index-label { color: #827b79; }
 .learn-index button { border-color: #e8dbce; background: #fffdfa; color: #5d5046; }
 .learn-index button:hover { border-color: #c99070; background: #fff8f1; color: #98472f; }
+.learn-index button.selected { border-color: #bd6a49; background: #f5e6d8; color: #8f432d; }
 .guide-card, .guide-card:hover { border-color: #e5d2bf; background: linear-gradient(145deg,#fffdfa,#f8eee3); box-shadow: 0 12px 32px #49301c0a; }
 .learn-note { border-color: #e5d2bf; background: #f7eee4; color: #a45136; }
 .learn-note p, .learn-note p strong { color: #69594c; }
