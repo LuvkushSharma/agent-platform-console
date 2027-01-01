@@ -9,7 +9,7 @@ export default function AboutPage({ onWorkflows, onLearn }: { onWorkflows?: () =
     const timer = window.setInterval(() => setStep(current => (current + 1) % 4), 2100)
     return () => window.clearInterval(timer)
   }, [playing])
-  return <section className="about-page page-stack">
+  return <section className="about-page landing-about-page page-stack" id="about">
     <header className="about-hero">
       <span className="eyebrow">ABOUT NORTHSTAR</span>
       <h2>Build a system that knows what to do next.</h2>
@@ -17,18 +17,18 @@ export default function AboutPage({ onWorkflows, onLearn }: { onWorkflows?: () =
       {onWorkflows && <button className="primary" onClick={onWorkflows}>Explore workflows <ArrowRight size={16}/></button>}
       {onLearn && <button className="about-learn-button" onClick={onLearn}>Open beginner guide <FileText size={16}/></button>}
     </header>
-    <section className={`about-watch ${playing ? 'is-playing' : 'is-paused'}`} aria-label="Animated Northstar product walkthrough">
+    <section id="workflow" className={`about-watch ${playing ? 'is-playing' : 'is-paused'}`} aria-label="Animated Northstar product walkthrough">
       <div className="about-watch-copy"><span className="eyebrow">NORTHSTAR IN ACTION</span><h3>A workflow moves context into useful work.</h3><p>Follow a request as it passes through a trigger, an agent, a knowledge search, and a recorded result.</p><div className="about-watch-actions"><button className="primary" onClick={() => setPlaying(value => !value)}>{playing ? <Pause size={16}/> : <Play size={16}/>} {playing ? 'Pause walkthrough' : 'Play walkthrough'}</button><small>{playing ? 'Playing the product walkthrough' : 'Walkthrough paused'}</small></div></div>
       <div className="about-watch-screen"><div className="about-watch-screen-head"><span><i/> Northstar workflow</span><small>Interactive preview · 00:30</small></div><div className="about-watch-path">{[{title:'Request',icon:Workflow},{title:'Agent',icon:Bot},{title:'Knowledge',icon:Database},{title:'Result',icon:Check}].map((item,index)=><div className="about-watch-step-wrap" key={item.title}><article className={step===index?'active':''}><span><item.icon size={18}/></span><small>STEP 0{index+1}</small><strong>{item.title}</strong></article>{index<3&&<i className={step>index?'passed':''}/>}</div>)}</div><div className="about-watch-progress"><i style={{transform:`scaleX(${(step+1)/4})`}}/></div></div>
     </section>
-    <section className="about-flow-section">
+    <section className="about-flow-section" id="runs">
       <div className="about-section-heading"><span className="eyebrow">HOW IT COMES TOGETHER</span><h3>From incoming request to finished work</h3><p>Each part has a clear role, and the path stays visible.</p></div>
       <div className="about-flow" aria-label="Workflow connects a trigger, agent, knowledge base, tools, and a run result">
         <article><span className="about-flow-icon"><Workflow size={21}/></span><small>01 · START</small><strong>Trigger</strong><p>Manual, scheduled, or event driven</p></article>
         <span className="about-flow-link" aria-hidden="true"><ArrowRight/></span>
-        <article><span className="about-flow-icon agent"><Bot size={21}/></span><small>02 · REASON</small><strong>Agent</strong><p>Focused instructions and approved tools</p></article>
+        <article id="agents"><span className="about-flow-icon agent"><Bot size={21}/></span><small>02 · REASON</small><strong>Agent</strong><p>Focused instructions and approved tools</p></article>
         <span className="about-flow-link" aria-hidden="true"><ArrowRight/></span>
-        <article><span className="about-flow-icon knowledge"><Database size={21}/></span><small>03 · CONTEXT</small><strong>Knowledge base</strong><p>Ground answers in your documents</p></article>
+        <article id="knowledge"><span className="about-flow-icon knowledge"><Database size={21}/></span><small>03 · CONTEXT</small><strong>Knowledge base</strong><p>Ground answers in your documents</p></article>
         <span className="about-flow-link" aria-hidden="true"><ArrowRight/></span>
         <article><span className="about-flow-icon outcome"><Activity size={21}/></span><small>04 · INSPECT</small><strong>Run history</strong><p>Review status, inputs, and outputs</p></article>
       </div>

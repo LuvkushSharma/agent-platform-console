@@ -1269,6 +1269,79 @@ nav button.active { color: #bd5c3b; background: #f8e9da; }
 .api-scope-picker label:has(input:checked) { border-color: #e2a176; background: #fff1e3; }
 .profile-menu > button { position: relative; z-index: 1; pointer-events: auto; }
 .run-trace-empty { min-height: 210px; display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; color: #726d68; }
+
+/* Warm paper workflow library: match the saved workflow cards instead of boxing them in charcoal. */
+.workflow-mode .workflow-library { background: linear-gradient(145deg,#fffdfa 0%,#f7eee3 100%); border-color: #e5d2bf; box-shadow: 0 18px 44px #49301c0b; }
+.workflow-mode .workflow-library .eyebrow { color: #a45c3b; }
+.workflow-mode .workflow-library h2 { color: #30251f; }
+.workflow-mode .workflow-library .library-heading p { color: #756b62; }
+.workflow-mode .workflow-library .library-tabs { background: #f2e9df; border-color: #e3d3c3; }
+.workflow-mode .workflow-library .library-tabs button { color: #766759; }
+.workflow-mode .workflow-library .library-tabs button.selected { color: #9e4c32; background: #fffdfa; box-shadow: 0 2px 8px #49301c10; }
+.workflow-mode .workflow-library .library-empty { color: #514239; border-color: #e4d2bf; background: #fffdfa; }
+.workflow-mode .workflow-library .library-empty h3 { color: #30251f; }
+.workflow-mode .workflow-library .library-empty p { color: #756b62; }
+
+/* Keep the animated hero cards separated at every desktop height. */
+.preview-agent-chat { bottom: 142px; }
+@media(max-width:760px) { .preview-agent-chat { bottom: 14px; } }
+
+/* Clear, responsive integration overview and a readable multiline request example. */
+.integrations-page { display: grid; gap: 22px; padding-bottom: 30px; }
+.integration-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: clamp(22px,3vw,34px); border: 1px solid #e4d2bf; border-radius: 21px; background: linear-gradient(115deg,#fffdfa,#f5e9dc); box-shadow: 0 12px 34px #49301c08; }
+.integration-intro > div { max-width: 760px; }
+.integration-intro h2 { margin: 7px 0 5px; color: #30251f; font-size: clamp(24px,3vw,36px); letter-spacing: -.04em; }
+.integration-intro p { margin: 0; color: #756b62; }
+.integration-intro > button { flex: 0 0 auto; min-height: 46px; }
+.integration-services { grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); gap: 14px; }
+.integration-service { display: grid; align-content: start; justify-items: start; gap: 9px; min-width: 0; padding: 22px; border-color: #e8d9ca; background: #fffdfa; }
+.integration-service-icon { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 5px; border: 1px solid #ebd7c5; border-radius: 13px; background: #f7eadc; color: #a45136; }
+.integration-service .eyebrow { color: #9b806d; font-size: 9px; }
+.integration-service h3 { margin: 0; color: #342921; font-size: 18px; }
+.integration-service p { min-height: 48px; margin: 0; color: #756b62; font-size: 13px; line-height: 1.55; }
+.integration-service .badge { margin-top: 4px; background: #f7eee5; color: #8a6148; }
+.public-api-guide { gap: 20px; border-color: #e5d4c3; background: linear-gradient(155deg,#fffdfa,#fbf5ed); }
+.public-api-guide .section-heading h2 { margin-top: 7px; color: #30251f; font-size: clamp(24px,3vw,32px); }
+.public-api-endpoints { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 12px; }
+.public-api-endpoints article { display: grid; align-content: start; gap: 8px; min-height: 156px; padding: 17px; border-color: #e9dacb; border-radius: 15px; background: #fffdfa; box-shadow: 0 5px 16px #49301c07; }
+.public-api-endpoints article code { margin: 2px 0 0; color: #654532; font: 600 11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; overflow-wrap: anywhere; }
+.public-api-endpoints article p { margin: 0; color: #766d63; font-size: 12px; line-height: 1.5; }
+.public-api-endpoints article small { margin-top: auto; color: #857569; font-size: 10px; }
+.api-example-card { display: grid; gap: 0; overflow: hidden; border: 1px solid #5b4037; border-radius: 16px; background: #241f23; box-shadow: 0 12px 28px #49301c14; }
+.api-example-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 18px; border-bottom: 1px solid #ffffff19; }
+.api-example-heading > div { display: grid; gap: 4px; }
+.api-example-heading .eyebrow { color: #e5a078; font-size: 9px; }
+.api-example-heading strong { color: #fff3e7; font-size: 13px; }
+.api-copy-button { flex: 0 0 auto; min-height: 34px; padding: 7px 11px; border-color: #ffffff2c; background: #ffffff0a; color: #f5e7d7; font-size: 11px; }
+.api-copy-button:hover { border-color: #df9b72; background: #ffffff14; }
+.public-api-example { max-width: 100%; overflow: auto; margin: 0; padding: 18px; border: 0; border-radius: 0; background: transparent; color: #f5e7d7; font: 12px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.api-example-note { padding: 0 18px 16px; color: #c4b2a7; font-size: 11px; line-height: 1.6; }
+.api-example-note code { color: #f0b58e; }
+.integrations-page > .public-api-guide > button.primary { justify-self: start; width: auto; min-width: 190px; }
+
+/* Tab changes should feel steady; guide deep links scroll only when a guide is chosen. */
+.content { animation: none; }
+.learn-page { animation: none; }
+.learn-page .guide-card { animation: none; }
+.learn-page { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.learn-hero { min-height: 260px; padding: clamp(24px,3.2vw,42px); border: 1px solid #e4d2bf; border-radius: 22px; background: linear-gradient(115deg,#fffdfa,#f5e9dc); box-shadow: 0 14px 36px #49301c08; }
+.learn-hero .eyebrow { color: #a45c3b; }
+.learn-hero h2 { color: #30251f; }
+.learn-hero p { color: #756b62; }
+.learn-index-label { color: #827b79; }
+.learn-index button { border-color: #e8dbce; background: #fffdfa; color: #5d5046; }
+.learn-index button:hover { border-color: #c99070; background: #fff8f1; color: #98472f; }
+.guide-card, .guide-card:hover { border-color: #e5d2bf; background: linear-gradient(145deg,#fffdfa,#f8eee3); box-shadow: 0 12px 32px #49301c0a; }
+.learn-note { border-color: #e5d2bf; background: #f7eee4; color: #a45136; }
+.learn-note p, .learn-note p strong { color: #69594c; }
+@media(max-width:760px) {
+  .integration-intro { align-items: stretch; flex-direction: column; }
+  .integration-intro > button { align-self: flex-start; }
+  .integration-service p { min-height: 0; }
+  .api-example-heading { align-items: flex-start; flex-direction: column; }
+  .integrations-page > .public-api-guide > button.primary { width: 100%; }
+  .learn-hero { min-height: 0; }
+}
 @media(max-width:760px) {
   .workflow-cards { grid-template-columns: minmax(0,1fr); }
   .api-access-panel > button.primary { width: 100%; justify-self: stretch; }
@@ -1495,3 +1568,17 @@ nav button.active { color: #bd5c3b; background: #f8e9da; }
 @media(prefers-reduced-motion:reduce) {
   .signed-out-card::before,.signed-out-card::after,.preview-node,.landing-detail-grid article,.landing-detail-grid article::before,.landing-about-flow > i { animation: none !important; transition: none !important; }
 }
+
+/* Keep the field guide calm and light as the workspace tabs change. */
+.learn-page { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; animation: none; }
+.learn-hero { min-height: 260px; padding: clamp(24px,3.2vw,42px); border: 1px solid #e4d2bf; border-radius: 22px; background: linear-gradient(115deg,#fffdfa,#f5e9dc); box-shadow: 0 14px 36px #49301c08; }
+.learn-hero .eyebrow { color: #a45c3b; }
+.learn-hero h2 { color: #30251f; }
+.learn-hero p { color: #756b62; }
+.learn-index-label { color: #827b79; }
+.learn-index button { border-color: #e8dbce; background: #fffdfa; color: #5d5046; }
+.learn-index button:hover { border-color: #c99070; background: #fff8f1; color: #98472f; }
+.guide-card, .guide-card:hover { border-color: #e5d2bf; background: linear-gradient(145deg,#fffdfa,#f8eee3); box-shadow: 0 12px 32px #49301c0a; }
+.learn-note { border-color: #e5d2bf; background: #f7eee4; color: #a45136; }
+.learn-note p, .learn-note p strong { color: #69594c; }
+@media(max-width:760px) { .learn-hero { min-height: 0; } }
