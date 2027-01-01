@@ -426,7 +426,7 @@ export default function App() {
         </section>
       </div>}
       {tab === 'Memory'  && <MemoryPage token={token} serviceReady={connections.memory_reachable === true && connections.memory_key_configured === true} onNotice={setNotice} />}
-      {tab === 'Settings' && <SettingsPage user={user} token={token} connections={connections} onRefresh={async () => setConnections(await request('/connections'))} />}
+      {tab === 'Settings' && <SettingsPage user={user} token={token} connections={connections} onRefresh={async () => setConnections(await request('/connections'))} onConfirm={(title, message, confirmLabel, action) => setConfirmation({ title, message, confirmLabel, onConfirm: action })} />}
       {tab === 'Learn' && <LearnPage />}
 
       <footer>Northstar Studio <span>Designed for thoughtful automation.</span></footer>

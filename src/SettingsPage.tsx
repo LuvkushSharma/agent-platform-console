@@ -8,6 +8,7 @@ type Props = {
   token: string
   connections: Record<string, unknown>
   onRefresh: () => Promise<void>
+  onConfirm: (title: string, message: string, confirmLabel: string, action: () => void) => void
 }
 
 function state(value: unknown): 'ready' | 'missing' | 'offline' {
@@ -19,7 +20,7 @@ function ServiceCard({ icon: Icon, title, detail, status, footer }: { icon: type
   return <article className={`service-card ${status}`}><div className="service-card-head"><span className="service-icon"><Icon size={19}/></span><span className={`service-state ${status}`}><i/>{label}</span></div><h3>{title}</h3><p>{detail}</p><small>{footer}</small></article>
 }
 
-export default function SettingsPage({ user, token, connections, onRefresh }: Props) {
+export default function SettingsPage({ user, token, connections, onRefresh, onConfirm }: Props) {
   const hosted = import.meta.env.VITE_APP_ENV === 'production'
   const [busy, setBusy] = useState(false)
   const initialStore = connections.vector_store as Record<string, unknown> | undefined
@@ -56,7 +57,10 @@ export default function SettingsPage({ user, token, connections, onRefresh }: Pr
   }
 
   async function revokeApiToken(item: {id:string;name:string}) {
-    if (!window.confirm(`Revoke “${item.name}”? Requests using this token will stop working immediately.`)) return
+    onConfirm(`Revoke “${item.name}”?`, 'Any application using this token will lose access immediately. This action cannot be undone.', 'Revoke token', () => { void finishTokenRevocation(item) })
+  }
+
+  async function finishTokenRevocation(item: {id:string;name:string}) {
     setBusy(true); setTokenMessage('')
     try { await call(`/api/v1/developer/api-tokens/${item.id}`, token, { method:'DELETE' }); setApiTokens(items => items.map(row => row.id === item.id ? {...row,status:'revoked',revoked_at:new Date().toISOString()} : row)); setTokenMessage(`“${item.name}” is revoked.`) }
     catch (error) { setTokenMessage(error instanceof Error ? error.message : 'Could not revoke API token.') }
